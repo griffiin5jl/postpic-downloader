@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="th" class="scroll-smooth">
+<html lang="th" class="dark scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PostPic — ดาวน์โหลดเฉพาะรูปภาพจากโพสต์</title>
+  <title>PostPic — สกัดและดาวน์โหลดรูปภาพจากโพสต์</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -11,10 +11,10 @@
   <!-- JSZip สำหรับรวมรูปภาพทั้งหมดดาวน์โหลดเป็นไฟล์ .ZIP ในคลิกเดียว -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 
-  <!-- Google Fonts: Inter & Noto Sans Thai -->
+  <!-- Google Fonts: Chakra Petch (ฟอนต์ไทยทรงเรขาคณิตสุดเท่) คู่กับ Anuphan และ JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
 
   <script>
     tailwind.config = {
@@ -22,16 +22,9 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Noto Sans Thai"', 'Inter', 'sans-serif'],
-          },
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-            }
+            sans: ['"Anuphan"', 'sans-serif'],
+            display: ['"Chakra Petch"', '"Anuphan"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
           }
         }
       }
@@ -39,57 +32,92 @@
   </script>
 
   <style>
-    /* ปรับแต่ง Scrollbar และ Animation เล็กน้อยเพื่อความลื่นไหล */
     body {
-      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+      font-family: 'Anuphan', sans-serif;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Chakra Petch', 'Anuphan', sans-serif;
     }
     @keyframes fadeSlideUp {
       from {
         opacity: 0;
-        transform: translateY(12px);
+        transform: translateY(14px) scale(0.98);
       }
       to {
         opacity: 1;
-        transform: translateY(0);
+        transform: translateY(0) scale(1);
       }
     }
     .animate-card {
-      animation: fadeSlideUp 0.35s ease-out forwards;
+      animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* พื้นหลังโทนมืด Obsidian ตัดแสงนีออน ฟ้า-ชมพู-ทอง แบบเท่ๆ */
+    .cyber-luxe-bg {
+      background-color: #f4f6fb;
+      background-image:
+        radial-gradient(at 8% 6%, rgba(6, 182, 212, 0.14) 0px, transparent 48%),
+        radial-gradient(at 92% 10%, rgba(236, 72, 153, 0.13) 0px, transparent 48%),
+        radial-gradient(at 50% 45%, rgba(245, 158, 11, 0.09) 0px, transparent 55%);
+    }
+    .dark .cyber-luxe-bg {
+      background-color: #07080f;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(236, 72, 153, 0.035) 1px, transparent 1px),
+        radial-gradient(at 12% 8%, rgba(6, 182, 212, 0.22) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(236, 72, 153, 0.20) 0px, transparent 48%),
+        radial-gradient(at 50% 65%, rgba(245, 158, 11, 0.12) 0px, transparent 55%);
+      background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%, 100% 100%;
+    }
+    /* กรอบและเงาสไตล์พรีเมียม ฟ้า-ชมพู-ทอง */
+    .luxe-panel-shadow {
+      box-shadow: 0 24px 50px -15px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(245, 158, 11, 0.22);
+    }
+    .dark .luxe-panel-shadow {
+      box-shadow:
+        0 25px 60px -15px rgba(0, 0, 0, 0.85),
+        0 0 32px -8px rgba(6, 182, 212, 0.22),
+        0 0 32px -8px rgba(236, 72, 153, 0.20);
     }
   </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 selection:bg-indigo-500 selection:text-white flex flex-col">
+<body class="min-h-screen cyber-luxe-bg text-slate-900 dark:text-slate-100 transition-colors duration-200 selection:bg-pink-500 selection:text-white flex flex-col">
 
   <!-- ==================== HEADER ==================== -->
-  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-white/80 dark:bg-[#0a0c16]/85 border-b border-slate-200/80 dark:border-amber-500/20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-3">
       <!-- โลโก้เว็บไซต์ -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
+      <div class="flex items-center gap-3.5">
+        <div class="relative w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-400 via-pink-500 to-amber-400 p-[1.5px] shadow-lg shadow-pink-500/25">
+          <div class="w-full h-full rounded-[10.5px] bg-white dark:bg-[#0b0d18] flex items-center justify-center">
+            <svg class="w-5 h-5 text-cyan-500 dark:text-cyan-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+          </div>
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">PostPic</h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
-              เฉพาะรูปภาพเท่านั้น
+          <div class="flex items-center gap-2.5">
+            <h1 class="font-display font-bold text-xl sm:text-2xl tracking-wider uppercase bg-gradient-to-r from-cyan-400 via-pink-500 to-amber-400 bg-clip-text text-transparent">
+              POSTPIC
+            </h1>
+            <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-mono font-semibold tracking-wider uppercase bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              IMAGE ONLY
             </span>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">ดึงและบันทึกรูปภาพทั้งหมดจากโพสต์ในคลิกเดียว</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">สกัดเฉพาะไฟล์รูปภาพหลักจากโพสต์ • ครบจบในไฟล์เดียว</p>
         </div>
       </div>
 
       <!-- ปุ่มเครื่องมือด้านขวา -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2.5">
         <button
           id="openSourceModalBtn"
           type="button"
-          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-indigo-600 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 border border-indigo-200 dark:border-indigo-800 transition flex items-center gap-1.5"
-          title="ปุ่มลัดดูดรูป 1 คลิก และโหมดวางเนื้อหาโพสต์"
+          class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-display font-semibold tracking-wide text-slate-900 dark:text-amber-200 bg-gradient-to-r from-cyan-500/15 via-pink-500/15 to-amber-500/20 hover:from-cyan-500/25 hover:via-pink-500/25 hover:to-amber-500/30 border border-amber-400/50 dark:border-amber-400/40 shadow-sm transition flex items-center gap-2"
+          title="ปุ่มลัดดูดรูป Facebook / IG ในคลิกเดียว"
         >
-          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <svg class="w-4 h-4 text-amber-500 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
           </svg>
           <span>ทางลัดดูดรูปโซเชียล</span>
@@ -100,14 +128,14 @@
           id="themeToggleBtn"
           type="button"
           aria-label="สลับโหมดสี"
-          class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition"
+          class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 bg-white/80 dark:bg-[#111424] hover:border-cyan-400/60 border border-slate-200 dark:border-slate-700/80 transition"
         >
-          <!-- ไอคอนพระอาทิตย์ (แสดงใน Dark Mode) -->
+          <!-- ไอคอนพระอาทิตย์ -->
           <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
-          <!-- ไอคอนพระจันทร์ (แสดงใน Light Mode) -->
-          <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <!-- ไอคอนพระจันทร์ -->
+          <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-pink-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
           </svg>
         </button>
@@ -120,30 +148,36 @@
 
     <!-- ส่วนหัว Hero & ช่องวางลิงก์ -->
     <section class="max-w-3xl mx-auto text-center mb-10">
-      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs font-medium mb-4">
-        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        คัดกรองอัจฉริยะ: ดึงเฉพาะรูปในโพสต์ ไร้รูปโปรไฟล์และสิ่งรบกวน
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-slate-900/5 dark:bg-white/[0.04] border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 text-xs font-mono font-medium tracking-wide mb-5">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+        <span>SMART MEDIA EXTRACTOR • ตัดไอคอนและโปรไฟล์อัตโนมัติ</span>
       </div>
 
-      <h2 class="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white mb-3">
-        วางลิงก์โพสต์ แล้วดึง<span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-500 dark:from-indigo-400 dark:to-violet-400">รูปภาพทั้งหมด</span>ทันที
+      <h2 class="font-display text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white mb-3 leading-snug">
+        วางลิงก์โพสต์ แล้วดึง<span class="bg-gradient-to-r from-cyan-400 via-pink-500 to-amber-400 bg-clip-text text-transparent">รูปภาพทั้งหมด</span>ในคลิกเดียว
       </h2>
-      <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mb-7 max-w-xl mx-auto">
-        รองรับลิงก์โพสต์สาธารณะ บทความ อัลบั้มภาพ หรือลิงก์รูปภาพโดยตรง ระบบจะแยกเฉพาะไฟล์รูปภาพหลักของโพสต์ให้คุณดาวน์โหลดครบทุกรูปในครั้งเดียว
+      <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mb-7 max-w-xl mx-auto leading-relaxed">
+        สกัดเฉพาะไฟล์ภาพต้นฉบับความละเอียดสูงจากโพสต์และอัลบั้ม รวบเป็นไฟล์ <span class="text-amber-500 dark:text-amber-300 font-semibold">.ZIP</span> พร้อมใช้งานทันที ไม่ต้องเสียเวลากดบันทึกทีละภาพ
       </p>
 
       <!-- การ์ดฟอร์มกรอก URL -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl shadow-slate-200/60 dark:shadow-black/40 border border-slate-200/90 dark:border-slate-800 p-4 sm:p-6 text-left">
-        <form id="extractForm" class="space-y-4">
-          <label for="postUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            ลิงก์โพสต์ที่ต้องการดึงรูปภาพ (URL)
-          </label>
+      <div class="relative bg-white/95 dark:bg-[#0d101d]/95 backdrop-blur-xl rounded-2xl luxe-panel-shadow border border-slate-200 dark:border-slate-800 p-5 sm:p-7 text-left overflow-hidden">
+        <!-- เส้นแสงด้านบนการ์ด -->
+        <div class="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-cyan-400 via-pink-500 to-amber-400"></div>
 
-          <div class="flex flex-col sm:flex-row gap-2.5">
+        <form id="extractForm" class="space-y-4">
+          <div class="flex items-center justify-between">
+            <label for="postUrlInput" class="block text-xs font-display font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+              TARGET POST URL
+            </label>
+            <span class="text-[11px] font-mono text-amber-600 dark:text-amber-400">PUBLIC POSTS • ALBUMS • DIRECT MEDIA</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1 flex items-center">
               <!-- ไอคอนลิงก์ -->
-              <div class="absolute left-3.5 text-slate-400 pointer-events-none">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <div class="absolute left-4 text-cyan-500 dark:text-cyan-400 pointer-events-none">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
                 </svg>
               </div>
@@ -152,26 +186,26 @@
                 id="postUrlInput"
                 type="url"
                 required
-                placeholder="https://www.reddit.com/r/... หรือลิงก์โพสต์สาธารณะ..."
-                class="w-full pl-11 pr-24 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+                placeholder="https://... วางลิงก์โพสต์ที่ต้องการดึงรูปภาพ"
+                class="w-full pl-12 pr-24 py-4 rounded-xl bg-slate-100/80 dark:bg-[#070912] border border-slate-300 dark:border-slate-700/90 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm sm:text-base focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 transition"
               />
 
               <!-- ปุ่มวางลิงก์ / ล้างข้อความ ในช่อง Input -->
-              <div class="absolute right-2 flex items-center gap-1">
+              <div class="absolute right-2.5 flex items-center gap-1">
                 <button
                   id="clearInputBtn"
                   type="button"
-                  class="hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition"
+                  class="hidden p-1.5 rounded-lg text-slate-400 hover:text-pink-500 hover:bg-pink-500/10 transition"
                   title="ล้างข้อความ"
                 >
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 </button>
                 <button
                   id="pasteBtn"
                   type="button"
-                  class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-sm transition"
+                  class="px-3 py-1.5 rounded-lg text-xs font-display font-semibold bg-amber-500/15 dark:bg-amber-400/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 transition"
                 >
                   วางลิงก์
                 </button>
@@ -182,9 +216,9 @@
             <button
               id="fetchBtn"
               type="submit"
-              class="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2 shrink-0 min-h-[48px]"
+              class="px-7 py-4 rounded-xl bg-gradient-to-r from-cyan-500 via-pink-500 to-amber-500 hover:brightness-110 active:scale-[0.98] text-white font-display font-bold tracking-wide text-sm sm:text-base shadow-lg shadow-pink-500/25 transition flex items-center justify-center gap-2 shrink-0 min-h-[52px]"
             >
-              <svg id="fetchIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <svg id="fetchIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
               <svg id="fetchSpinner" class="w-5 h-5 animate-spin hidden" fill="none" viewBox="0 0 24 24">
@@ -196,35 +230,35 @@
           </div>
 
           <!-- ตัวเลือกการกรองเฉพาะรูปภาพ -->
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-400">
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200/80 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-400">
             <div class="flex flex-wrap items-center gap-4">
               <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input id="strictFilterCheckbox" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800" />
-                <span>กรองเฉพาะรูปหลักในโพสต์ (ตัดไอคอน/รูปเล็กออก)</span>
+                <input id="strictFilterCheckbox" type="checkbox" checked class="w-4 h-4 rounded accent-pink-500 border-slate-400 dark:border-slate-700" />
+                <span>กรองเฉพาะรูปหลักในโพสต์ (ตัดไอคอนออก)</span>
               </label>
 
               <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input id="dedupeCheckbox" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800" />
+                <input id="dedupeCheckbox" type="checkbox" checked class="w-4 h-4 rounded accent-cyan-500 border-slate-400 dark:border-slate-700" />
                 <span>ตัดรูปซ้ำอัตโนมัติ</span>
               </label>
             </div>
 
             <!-- ปุ่มทดสอบตัวอย่าง -->
             <div class="flex items-center gap-1.5">
-              <span class="text-slate-400">ลองทดสอบ:</span>
+              <span class="text-slate-400 dark:text-slate-500 font-mono text-[11px]">DEMO:</span>
               <button
                 type="button"
                 data-sample="gallery"
-                class="sample-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-medium transition"
+                class="sample-btn px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 font-semibold transition"
               >
-                โพสต์ 6 รูปภาพ
+                ตัวอย่าง 6 รูป
               </button>
               <button
                 type="button"
                 data-sample="reddit"
-                class="sample-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-medium transition"
+                class="sample-btn px-2.5 py-1 rounded-lg bg-pink-500/10 hover:bg-pink-500/20 text-pink-700 dark:text-pink-300 border border-pink-500/30 font-semibold transition"
               >
-                ลิงก์ Reddit จริง
+                อัลบั้ม Reddit
               </button>
             </div>
           </div>
@@ -237,18 +271,18 @@
       <div class="flex items-start gap-3">
         <div id="statusIcon" class="mt-0.5 shrink-0"></div>
         <div class="flex-1 text-sm">
-          <p id="statusTitle" class="font-semibold"></p>
+          <p id="statusTitle" class="font-display font-bold"></p>
           <p id="statusDesc" class="mt-1 opacity-90 text-xs sm:text-sm leading-relaxed"></p>
           <div id="statusActionWrap" class="mt-3.5 hidden flex flex-wrap items-center gap-2">
             <button
               id="fallbackSourceBtn"
               type="button"
-              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5"
+              class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 via-pink-500 to-amber-500 hover:brightness-110 text-white text-xs font-display font-bold shadow-md transition flex items-center gap-1.5"
             >
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
-              <span>เปิดทางลัดดูดรูปโซเชียล (1 คลิก / Ctrl+V)</span>
+              <span>เปิดทางลัดดูดรูป Facebook / IG (1 คลิกได้ไฟล์ ZIP)</span>
             </button>
           </div>
         </div>
@@ -258,17 +292,17 @@
     <!-- ==================== RESULTS GALLERY SECTION ==================== -->
     <section id="resultsSection" class="hidden space-y-6">
       <!-- แถบควบคุมการดาวน์โหลดทั้งหมด -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="bg-white/95 dark:bg-[#0d101d]/95 backdrop-blur-md rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-amber-500/25 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2">
-            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 font-bold text-sm" id="imageCountBadge">
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 via-pink-500 to-amber-400 text-white font-mono font-bold text-sm shadow-md" id="imageCountBadge">
               0
             </span>
             <div>
-              <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
-                รูปภาพที่ดึงได้จากโพสต์
+              <h3 class="font-display font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                รูปภาพที่สกัดได้จากโพสต์
               </h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400" id="selectedSummaryText">
+              <p class="text-xs font-mono text-slate-500 dark:text-slate-400" id="selectedSummaryText">
                 เลือกไว้ 0 จาก 0 รูป
               </p>
             </div>
@@ -280,14 +314,14 @@
             <button
               id="selectAllBtn"
               type="button"
-              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 transition"
             >
               เลือกทั้งหมด
             </button>
             <button
               id="deselectAllBtn"
               type="button"
-              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-pink-500/10 hover:bg-pink-500/20 text-pink-700 dark:text-pink-300 border border-pink-500/30 transition"
             >
               ไม่เลือกเลย
             </button>
@@ -299,8 +333,8 @@
           <button
             id="downloadAllDirectBtn"
             type="button"
-            class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:pointer-events-none text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2 min-h-[44px]"
-            title="ดาวน์โหลดเป็นไฟล์รูปแยกทีละไฟล์ลงโฟลเดอร์ Downloads อัตโนมัติ (เหมาะสำหรับลากเข้าโปรแกรมตัดต่อ)"
+            class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 disabled:pointer-events-none text-white font-display font-bold text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition flex items-center justify-center gap-2 min-h-[46px]"
+            title="โหลดแยกเป็นไฟล์รูปทีละใบลงโฟลเดอร์ Downloads"
           >
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -311,24 +345,24 @@
           <button
             id="downloadZipBtn"
             type="button"
-            class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:pointer-events-none text-white font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 min-h-[44px]"
+            class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none text-white font-display font-bold text-xs sm:text-sm shadow-lg shadow-pink-500/25 transition flex items-center justify-center gap-2 min-h-[46px]"
           >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            <span id="downloadZipText">รวมเป็นไฟล์ (.ZIP)</span>
+            <span id="downloadZipText">รวบเป็นไฟล์ (.ZIP)</span>
           </button>
         </div>
       </div>
 
       <!-- แถบแสดงความคืบหน้าการบีบอัดไฟล์ ZIP -->
-      <div id="zipProgressWrap" class="hidden bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-xl p-4">
-        <div class="flex items-center justify-between text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-2">
+      <div id="zipProgressWrap" class="hidden bg-white dark:bg-[#0d101d] border border-amber-400/50 rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs font-mono font-semibold text-amber-600 dark:text-amber-300 mb-2">
           <span id="zipProgressLabel">กำลังเตรียมไฟล์รูปภาพ...</span>
           <span id="zipProgressPercent">0%</span>
         </div>
-        <div class="w-full h-2 bg-indigo-200 dark:bg-indigo-900 rounded-full overflow-hidden">
-          <div id="zipProgressBar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 0%"></div>
+        <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="zipProgressBar" class="h-full bg-gradient-to-r from-cyan-400 via-pink-500 to-amber-400 transition-all duration-200" style="width: 0%"></div>
         </div>
       </div>
 
@@ -338,30 +372,48 @@
       </div>
     </section>
 
-    <!-- ==================== EMPTY / GUIDE STATE ==================== -->
+    <!-- ==================== GUIDE CARDS (โทนฟ้าไซอัน - ชมพู - ทอง) ==================== -->
     <section id="guideSection" class="max-w-4xl mx-auto mt-6">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-white dark:bg-slate-900/70 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
-          <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm mb-3">1</div>
-          <h3 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">คัดลอกลิงก์โพสต์</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            กดแชร์ (Share) หรือคัดลอกลิงก์ URL ของโพสต์ที่ต้องการ แล้วนำมาวางในช่องด้านบน
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+        <!-- การ์ดที่ 1: โทนฟ้าไซอัน -->
+        <div class="group bg-white/85 dark:bg-[#0d101d]/90 backdrop-blur-sm p-5 rounded-2xl border border-cyan-500/30 hover:border-cyan-400 transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 font-mono font-bold text-xs border border-cyan-500/30">
+              STEP 01
+            </span>
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          </div>
+          <h3 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1.5">วางลิงก์หรือกดปุ่มลัด</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            วาง URL ของโพสต์ในช่องด้านบน หรือกดปุ่มลัดบนแถบบุ๊กมาร์กเพื่อดูดรูปจากโพสต์ Facebook / IG ได้ทันที
           </p>
         </div>
 
-        <div class="bg-white dark:bg-slate-900/70 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
-          <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm mb-3">2</div>
-          <h3 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">คัดกรองเฉพาะรูปภาพ</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            ระบบจะวิเคราะห์โครงสร้างโพสต์และดึงออกมาเฉพาะไฟล์รูปภาพหลัก โดยไม่เอาข้อความหรือไอคอนติดมาด้วย
+        <!-- การ์ดที่ 2: โทนชมพู -->
+        <div class="group bg-white/85 dark:bg-[#0d101d]/90 backdrop-blur-sm p-5 rounded-2xl border border-pink-500/30 hover:border-pink-400 transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-pink-500/15 text-pink-600 dark:text-pink-300 font-mono font-bold text-xs border border-pink-500/30">
+              STEP 02
+            </span>
+            <span class="w-2 h-2 rounded-full bg-pink-500"></span>
+          </div>
+          <h3 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1.5">คัดกรองเฉพาะภาพต้นฉบับ</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            ระบบจะสกัดเฉพาะไฟล์รูปภาพหลักของโพสต์ ตัดรูปโปรไฟล์ ไอคอน และองค์ประกอบที่ไม่เกี่ยวข้องออกทั้งหมด
           </p>
         </div>
 
-        <div class="bg-white dark:bg-slate-900/70 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
-          <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm mb-3">3</div>
-          <h3 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">โหลดครบทุกรูปในคลิกเดียว</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            กดปุ่ม "ดาวน์โหลดทั้งหมด (.ZIP)" เพื่อเก็บรูปทั้งหมดของโพสต์ลงเครื่องพร้อมกันทันที
+        <!-- การ์ดที่ 3: โทนทอง -->
+        <div class="group bg-white/85 dark:bg-[#0d101d]/90 backdrop-blur-sm p-5 rounded-2xl border border-amber-500/30 hover:border-amber-400 transition">
+          <div class="flex items-center justify-between mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 font-mono font-bold text-xs border border-amber-500/30">
+              STEP 03
+            </span>
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          </div>
+          <h3 class="font-display font-bold text-slate-900 dark:text-white text-sm mb-1.5">รวบลงเครื่องเป็นไฟล์ .ZIP</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            ดาวน์โหลดภาพทั้งหมดรวมเป็นไฟล์ <span class="font-mono font-semibold text-amber-600 dark:text-amber-300">.ZIP</span> ก้อนเดียว พร้อมลากเข้าโปรแกรมตัดต่อวิดีทัศน์ทันที
           </p>
         </div>
       </div>
@@ -371,23 +423,25 @@
 
   <!-- ==================== FOOTER ==================== -->
   <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-    <div class="max-w-6xl mx-auto px-4">
-      PostPic Downloader • ประมวลผลบนเบราว์เซอร์ของคุณโดยตรง ไม่เก็บประวัติลิงก์หรือรูปภาพ
+    <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-center gap-2">
+      <span class="font-display font-bold tracking-wider bg-gradient-to-r from-cyan-400 via-pink-500 to-amber-400 bg-clip-text text-transparent">POSTPIC</span>
+      <span class="hidden sm:inline text-slate-600">•</span>
+      <span>ประมวลผลบนเบราว์เซอร์ของคุณ 100% ไม่เก็บประวัติลิงก์หรือรูปภาพ</span>
     </div>
   </footer>
 
   <!-- ==================== LIGHTBOX MODAL (ดูรูปขยาย) ==================== -->
-  <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="relative max-w-4xl w-full bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-2xl">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
-        <span id="lightboxMeta" class="text-xs font-medium text-slate-300">ตัวอย่างรูปภาพ</span>
+  <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="relative max-w-4xl w-full bg-[#0d101d] rounded-2xl overflow-hidden border border-amber-400/40 shadow-2xl">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
+        <span id="lightboxMeta" class="text-xs font-mono font-semibold text-amber-300">PREVIEW</span>
         <div class="flex items-center gap-2">
           <button
             id="lightboxDownloadBtn"
             type="button"
-            class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center gap-1.5"
+            class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 via-pink-500 to-amber-500 hover:brightness-110 text-white text-xs font-display font-bold transition flex items-center gap-1.5"
           >
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
             บันทึกรูปนี้
@@ -403,24 +457,24 @@
           </button>
         </div>
       </div>
-      <div class="bg-black flex items-center justify-center max-h-[78vh] overflow-auto p-2">
-        <img id="lightboxImg" src="" alt="Preview" class="max-w-full max-h-[74vh] object-contain rounded-lg" />
+      <div class="bg-black flex items-center justify-center max-h-[78vh] overflow-auto p-3">
+        <img id="lightboxImg" src="" alt="Preview" class="max-w-full max-h-[74vh] object-contain rounded-xl" />
       </div>
     </div>
   </div>
 
   <!-- ==================== RAW SOURCE / PASTE MODAL ==================== -->
-  <div id="sourceModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 max-w-2xl w-full rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+  <div id="sourceModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#0d101d] max-w-2xl w-full rounded-2xl border border-amber-400/40 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0 bg-gradient-to-r from-cyan-500/10 via-pink-500/10 to-amber-500/10">
         <div>
-          <h3 class="font-bold text-slate-900 dark:text-white text-base">ทางลัดดูดรูปจาก Facebook / IG / โซเชียล (ไม่ต้องสนระบบบล็อก)</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            เลือกใช้วิธีที่สะดวกที่สุดด้านล่าง ดึงรูปจากโพสต์ที่เปิดอยู่ได้ทันทีในไม่กี่วินาที
+          <h3 class="font-display font-bold text-slate-900 dark:text-white text-base">ทางลัดดูดรูปจาก Facebook / IG / โซเชียล</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+            สกัดรูปภาพทั้งหมดจากโพสต์ที่เปิดอยู่ได้ทันทีในไม่กี่วินาที
           </p>
         </div>
-        <button id="closeSourceModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <button id="closeSourceModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-pink-500 dark:hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
@@ -428,32 +482,33 @@
 
       <div class="p-5 space-y-5 overflow-y-auto">
         <!-- วิธีที่ 1: ปุ่มบุ๊กมาร์ก 1 คลิก -->
-        <div class="p-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 space-y-3">
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#070912] border border-amber-400/40 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">
-              <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white">รวมเป็น .ZIP อัตโนมัติ</span>
-              วิธีที่ 1: ปุ่มบุ๊กมาร์ก "ดูดรูปทั้งหมดเป็นไฟล์ .ZIP" (ไฟล์เดียวครบทุกรูป)
+            <span class="inline-flex items-center gap-2 text-xs font-display font-bold text-slate-800 dark:text-amber-300">
+              <span class="px-2 py-0.5 rounded bg-gradient-to-r from-cyan-500 to-pink-500 text-white font-mono text-[10px]">PRO</span>
+              วิธีที่ 1: ลากปุ่มบุ๊กมาร์กไปวางบนแถบด้านบน (กดทีเดียวได้ไฟล์ .ZIP)
             </span>
           </div>
           <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            <strong>สำคัญ:</strong> ให้ <strong>คลิกขวาแล้วลบปุ่มบุ๊กมาร์กอันเก่าบนแถบด้านบนออกก่อน</strong> จากนั้นลากปุ่มสีม่วงด้านล่างนี้ขึ้นไปวางแทนที่ เวลาเปิดหน้าดูรูป Facebook (<code>facebook.com/photo...</code>) กดปุ่มนี้ 1 ครั้ง ระบบจะไล่เก็บทุกรูปในโพสต์แล้วรวมเป็นไฟล์ <strong>.ZIP ไฟล์เดียว</strong> ลงเครื่องให้ทันทีครับ
+            ลากปุ่มด้านล่างนี้ไปวางบน <strong>แถบบุ๊กมาร์ก (Bookmarks Bar)</strong> ด้านบนสุดของเบราว์เซอร์ (กด <kbd class="px-1.5 py-0.5 bg-white dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-700 font-mono text-[11px]">Ctrl+Shift+B</kbd> เพื่อเปิดแถบ) เวลาเปิดหน้าดูรูป Facebook กดปุ่มนี้ 1 ครั้ง ระบบจะไล่เก็บทุกรูปแล้วรวบเป็นไฟล์ <strong>.ZIP</strong> ลงเครื่องทันที
           </p>
           <div class="flex flex-wrap items-center gap-2.5 pt-1">
             <a
               id="bookmarkletLink"
               href="#"
-              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold shadow-md cursor-grab active:cursor-grabbing inline-flex items-center gap-2 select-none"
+              title="ลากปุ่มนี้ไปวางบนแถบบุ๊กมาร์กของ Chrome"
+              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-pink-500 to-amber-500 hover:brightness-110 text-white text-xs font-display font-bold shadow-lg shadow-pink-500/20 cursor-grab active:cursor-grabbing inline-flex items-center gap-2 select-none"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              <span>ดูดรูปทั้งหมดเป็น (.ZIP) 📦</span>
+              <span>✦ PostPic • ดูดรูป ZIP</span>
             </a>
 
             <button
               id="copyBookmarkletBtn"
               type="button"
-              class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition"
+              class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#111424] hover:border-amber-400 text-slate-700 dark:text-amber-200 border border-slate-300 dark:border-slate-700 text-xs font-semibold transition"
             >
               คัดลอกโค้ดบุ๊กมาร์ก
             </button>
@@ -463,19 +518,19 @@
         <!-- วิธีที่ 2: คัดลอกหน้าโพสต์ (Ctrl+A -> Ctrl+C -> Ctrl+V) -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">
+            <span class="text-xs font-display font-bold text-slate-800 dark:text-slate-200">
               วิธีที่ 2: คัดลอกหน้าโพสต์แล้วมาวาง (Ctrl+A → Ctrl+C → Ctrl+V)
             </span>
           </div>
           <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            <strong>สำคัญ:</strong> หากคุณอยู่หน้าดูรูปพื้นหลังสีดำ (<code>facebook.com/photo...</code>) ให้กดปุ่ม <strong>"ดูโพสต์"</strong> มุมขวาบนก่อน เพื่อให้โพสต์แสดงรูปทั้งหมด จากนั้นค่อยกด <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border text-[11px]">Ctrl+A</kbd> → <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border text-[11px]">Ctrl+C</kbd> แล้วคลิกวาง <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border text-[11px]">Ctrl+V</kbd> ในช่องด้านล่าง
+            หากอยู่หน้าดูรูปพื้นหลังสีดำ ให้กดปุ่ม <strong>"ดูโพสต์"</strong> มุมขวาบนก่อน จากนั้นกด <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-700 font-mono text-[11px]">Ctrl+A</kbd> → <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-700 font-mono text-[11px]">Ctrl+C</kbd> แล้วคลิกวาง <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-300 dark:border-slate-700 font-mono text-[11px]">Ctrl+V</kbd> ในช่องด้านล่าง
           </p>
 
           <textarea
             id="rawSourceTextarea"
             rows="4"
             placeholder="คลิกช่องนี้แล้วกด Ctrl+V เพื่อวางสิ่งที่คัดลอกมาจากหน้าโพสต์..."
-            class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="w-full p-3.5 rounded-xl bg-slate-100/80 dark:bg-[#070912] border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:border-cyan-400"
           ></textarea>
 
           <div class="flex items-center justify-end gap-2 pt-1">
@@ -489,7 +544,7 @@
             <button
               id="parseRawSourceBtn"
               type="button"
-              class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-md transition"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-pink-500 to-amber-500 hover:brightness-110 text-white text-xs font-display font-bold shadow-md transition"
             >
               สกัดเฉพาะรูปภาพทันที
             </button>
@@ -564,14 +619,13 @@
       toastContainer: document.getElementById('toastContainer')
     };
 
-    // --- 3. Theme Management ---
+    // --- 3. Theme Management (ค่าเริ่มต้นโหมดมืดสุดเท่โทนฟ้า-ชมพู-ทอง) ---
     function initTheme() {
       const savedTheme = localStorage.getItem('postpic_theme');
-      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-        document.documentElement.classList.add('dark');
-      } else {
+      if (savedTheme === 'light') {
         document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
       }
     }
     initTheme();
@@ -584,13 +638,13 @@
     // --- 4. Toast & Status Helpers ---
     function showToast(message, type = 'info') {
       const colors = {
-        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700',
-        success: 'bg-emerald-600 text-white border-emerald-500',
-        warning: 'bg-amber-600 text-white border-amber-500',
-        error: 'bg-rose-600 text-white border-rose-500'
+        info: 'bg-[#0d101d] text-cyan-300 border-cyan-500/60',
+        success: 'bg-gradient-to-r from-cyan-600 via-pink-600 to-amber-500 text-white border-amber-300/60',
+        warning: 'bg-[#0d101d] text-amber-300 border-amber-500/60',
+        error: 'bg-[#0d101d] text-rose-300 border-rose-500/60'
       };
       const toast = document.createElement('div');
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-semibold transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
       toast.textContent = message;
       els.toastContainer.appendChild(toast);
 
@@ -607,24 +661,24 @@
     function setStatus(type, title, desc, showFallback = false) {
       els.statusBox.classList.remove(
         'hidden',
-        'bg-indigo-50', 'dark:bg-indigo-950/40', 'border-indigo-200', 'dark:border-indigo-800', 'text-indigo-900', 'dark:text-indigo-200',
-        'bg-emerald-50', 'dark:bg-emerald-950/40', 'border-emerald-200', 'dark:border-emerald-800', 'text-emerald-900', 'dark:text-emerald-200',
-        'bg-amber-50', 'dark:bg-amber-950/40', 'border-amber-200', 'dark:border-amber-800', 'text-amber-900', 'dark:text-amber-200',
-        'bg-rose-50', 'dark:bg-rose-950/40', 'border-rose-200', 'dark:border-rose-800', 'text-rose-900', 'dark:text-rose-200'
+        'bg-cyan-500/10', 'border-cyan-500/40', 'text-cyan-900', 'dark:text-cyan-200',
+        'bg-pink-500/10', 'border-pink-500/40', 'text-pink-950', 'dark:text-pink-200',
+        'bg-amber-500/10', 'border-amber-500/40', 'text-amber-950', 'dark:text-amber-200',
+        'bg-rose-500/10', 'border-rose-500/40', 'text-rose-900', 'dark:text-rose-200'
       );
 
       if (type === 'loading') {
-        els.statusBox.classList.add('bg-indigo-50', 'dark:bg-indigo-950/40', 'border-indigo-200', 'dark:border-indigo-800', 'text-indigo-900', 'dark:text-indigo-200');
-        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
+        els.statusBox.classList.add('bg-cyan-500/10', 'border-cyan-500/40', 'text-cyan-900', 'dark:text-cyan-200');
+        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-cyan-400 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
       } else if (type === 'success') {
-        els.statusBox.classList.add('bg-emerald-50', 'dark:bg-emerald-950/40', 'border-emerald-200', 'dark:border-emerald-800', 'text-emerald-900', 'dark:text-emerald-200');
-        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
+        els.statusBox.classList.add('bg-pink-500/10', 'border-pink-500/40', 'text-pink-950', 'dark:text-pink-200');
+        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-pink-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
       } else if (type === 'warning') {
-        els.statusBox.classList.add('bg-amber-50', 'dark:bg-amber-950/40', 'border-amber-200', 'dark:border-amber-800', 'text-amber-900', 'dark:text-amber-200');
-        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`;
+        els.statusBox.classList.add('bg-amber-500/10', 'border-amber-500/40', 'text-amber-950', 'dark:text-amber-200');
+        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`;
       } else {
-        els.statusBox.classList.add('bg-rose-50', 'dark:bg-rose-950/40', 'border-rose-200', 'dark:border-rose-800', 'text-rose-900', 'dark:text-rose-200');
-        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
+        els.statusBox.classList.add('bg-rose-500/10', 'border-rose-500/40', 'text-rose-900', 'dark:text-rose-200');
+        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
       }
 
       els.statusTitle.textContent = title;
@@ -674,12 +728,12 @@
           if (text) {
             els.postUrlInput.value = text.trim();
             syncClearBtn();
-            showToast('วางลิงก์เรียบร้อยแล้ว', 'success');
+            showToast('แปะลิงก์เรียบร้อยแล้ว', 'success');
             return;
           }
         }
       } catch (err) {
-        // Fallback if clipboard permission is blocked in iframe
+        // Fallback if clipboard permission is blocked
       }
       els.postUrlInput.focus();
       showToast('กด Ctrl+V ในช่องกรอกลิงก์ได้เลยครับ', 'info');
@@ -749,18 +803,15 @@
       const candidates = [];
       const strict = els.strictFilterCheckbox.checked;
 
-      // 1. Parse HTML tags via DOMParser if HTML markup is present
       if (rawInput.includes('<')) {
         try {
           const doc = new DOMParser().parseFromString(rawInput, 'text/html');
 
-          // Meta og:image / twitter:image
           doc.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]').forEach(meta => {
             const content = meta.getAttribute('content');
             if (content) candidates.push(content);
           });
 
-          // Image tags
           doc.querySelectorAll('img').forEach(img => {
             if (strict && (img.closest('nav') || img.closest('header') || img.closest('footer'))) return;
             const wAttr = parseInt(img.getAttribute('width') || '0', 10);
@@ -786,7 +837,6 @@
         }
       }
 
-      // 2. Regex extraction for direct URLs and JSON-escaped URLs
       const normalizedText = rawInput.replace(/\\\//g, '/').replace(/&amp;/g, '&');
       const urlRegex = /https?:\/\/[^\s"'<>\\)]+/gi;
       const matches = normalizedText.match(urlRegex) || [];
@@ -826,7 +876,6 @@
           if (settled) return;
           settled = true;
           clearTimeout(timer);
-          // Keep Facebook/IG signed CDN links even if cross-origin Image probe fails
           if (/scontent|fbcdn|cdninstagram/i.test(url)) {
             resolve({ ok: true, width: 0, height: 0 });
           } else {
@@ -857,7 +906,7 @@
         setStatus(
           'warning',
           'ไม่พบรูปภาพในลิงก์นี้',
-          'หากเป็นโพสต์จาก Facebook, Instagram หรือโซเชียลมีเดียที่ต้องล็อกอิน กรุณาใช้ปุ่มทางลัดด้านล่างเพื่อดูดรูปได้ทันที',
+          'หากเป็นโพสต์จาก Facebook, Instagram หรือโซเชียลมีเดียที่ต้องล็อกอิน กดปุ่มลัดด้านล่างเพื่อดูดรูปได้ทันทีครับ',
           true
         );
         return;
@@ -892,7 +941,7 @@
         setStatus(
           'warning',
           'ไม่พบรูปภาพขนาดใหญ่ที่เข้าเงื่อนไข',
-          'ลองปิดตัวเลือก "กรองเฉพาะรูปหลักในโพสต์" หรือใช้ปุ่มทางลัดดูดรูปโซเชียลด้านล่างครับ',
+          'ลองปิดตัวเลือก "คัดเฉพาะรูปหลักในโพสต์" หรือใช้ปุ่มลัดดูดรูปโซเชียลด้านล่างครับ',
           true
         );
         els.resultsSection.classList.add('hidden');
@@ -903,8 +952,8 @@
       els.resultsSection.classList.remove('hidden');
       setStatus(
         'success',
-        `ดึงรูปภาพสำเร็จทั้งหมด ${state.images.length} รูป!`,
-        'สามารถกดปุ่ม "โหลดไฟล์รูปทั้งหมด" เพื่อบันทึกแยกเป็นไฟล์ภาพลงโฟลเดอร์ Downloads หรือกดรวมเป็นไฟล์ .ZIP ได้ทันที'
+        `เก็บรูปภาพมาได้ครบทั้งหมด ${state.images.length} รูป!`,
+        'กดปุ่ม "รวบเป็นไฟล์ (.ZIP)" เพื่อดาวน์โหลดก้อนเดียว หรือกด "โหลดไฟล์รูปทั้งหมด" เพื่อแยกไฟล์ลงเครื่องได้เลย'
       );
       renderGallery();
     }
@@ -922,30 +971,27 @@
       }
 
       setLoadingState(true);
-      setStatus('loading', 'กำลังเชื่อมต่อและวิเคราะห์โครงสร้างโพสต์...', 'ระบบกำลังแยกเฉพาะไฟล์รูปภาพหลักออกจากหน้าเว็บ');
+      setStatus('loading', 'กำลังดึงรูปภาพจากโพสต์...', 'ระบบกำลังแยกเฉพาะไฟล์รูปภาพหลักออกจากหน้าเว็บ');
 
       try {
         const host = parsedUrl.hostname.toLowerCase();
 
-        // 1. Direct Image URL
         if (/\.(jpg|jpeg|png|webp|gif|avif)(\?|$)/i.test(parsedUrl.pathname)) {
           await processAndRenderCandidates([trimmed]);
           return;
         }
 
-        // 2. Social media domains that block cross-origin requests without login
         if (/(facebook\.com|fb\.com|fb\.watch|instagram\.com|threads\.net|tiktok\.com)/i.test(host)) {
           setStatus(
             'warning',
-            'แพลตฟอร์มนี้จำกัดการเข้าถึงจากภายนอกโดยตรง',
-            'เนื่องจากระบบความปลอดภัยของโซเชียลมีเดียต้องใช้การล็อกอิน คุณสามารถใช้ปุ่มบุ๊กมาร์ก "ดูดรูปในโพสต์นี้ ⚡ (Turbo)" หรือวิธี Ctrl+A → Ctrl+C → Ctrl+V เพื่อดูดรูปทั้งหมดได้ใน 1 คลิกครับ',
+            'โพสต์โซเชียลนี้ต้องใช้ปุ่มลัดดูดรูป',
+            'เนื่องจาก Facebook / IG บล็อกการดึงจากภายนอก ให้ลากปุ่ม "ดูดรูปทั้งหมดเป็น (.ZIP)" ไปวางบนแถบบุ๊กมาร์ก แล้วกดปุ่มนั้นบนหน้าโพสต์ได้เลยครับ',
             true
           );
           openSourceModal();
           return;
         }
 
-        // 3. Reddit Public JSON API
         if (host.includes('reddit.com')) {
           const jsonUrl = `https://www.reddit.com${parsedUrl.pathname.replace(/\/$/, '')}.json`;
           const res = await fetch(jsonUrl);
@@ -969,7 +1015,6 @@
           }
         }
 
-        // 4. General Public Webpage via CORS Proxy
         const proxyEndpoints = [
           `https://api.allorigins.win/get?url=${encodeURIComponent(trimmed)}`,
           `https://corsproxy.io/?${encodeURIComponent(trimmed)}`
@@ -996,7 +1041,7 @@
           setStatus(
             'warning',
             'ไม่สามารถดึงข้อมูลจากลิงก์นี้ได้โดยตรง',
-            'เว็บไซต์ต้นทางอาจป้องกันการดึงข้อมูลภายนอก คุณสามารถใช้ทางลัดคัดลอกหน้าโพสต์ (Ctrl+A → Ctrl+C → Ctrl+V) เพื่อสกัดรูปภาพทั้งหมดแทนได้ทันทีครับ',
+            'เว็บไซต์ต้นทางอาจป้องกันการดึงข้อมูลภายนอก คุณสามารถใช้ปุ่มลัดคัดลอกหน้าโพสต์ (Ctrl+A → Ctrl+C → Ctrl+V) เพื่อสกัดรูปภาพทั้งหมดแทนได้ทันทีครับ',
             true
           );
           return;
@@ -1008,7 +1053,7 @@
         setStatus(
           'error',
           'เกิดข้อผิดพลาดในการดึงข้อมูล',
-          'กรุณาลองใหม่อีกครั้ง หรือใช้โหมดทางลัดดูดรูปโซเชียลด้านล่างครับ',
+          'กรุณาลองใหม่อีกครั้ง หรือใช้ปุ่มลัดดูดรูปโซเชียลด้านล่างครับ',
           true
         );
       } finally {
@@ -1028,7 +1073,7 @@
       els.downloadAllDirectBtn.disabled = disableActions;
       els.downloadZipBtn.disabled = disableActions;
       els.downloadAllDirectText.textContent = selectedCount > 0 ? `โหลดไฟล์รูปทั้งหมด (${selectedCount})` : 'โหลดไฟล์รูปทั้งหมด';
-      els.downloadZipText.textContent = selectedCount > 0 ? `รวมเป็นไฟล์ (.ZIP) (${selectedCount})` : 'รวมเป็นไฟล์ (.ZIP)';
+      els.downloadZipText.textContent = selectedCount > 0 ? `รวบเป็นไฟล์ (.ZIP) (${selectedCount})` : 'รวบเป็นไฟล์ (.ZIP)';
     }
 
     function renderGallery() {
@@ -1036,38 +1081,38 @@
 
       state.images.forEach((item, index) => {
         const card = document.createElement('div');
-        card.className = `animate-card group relative rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border transition-all duration-200 shadow-sm hover:shadow-md ${
+        card.className = `animate-card group relative rounded-2xl overflow-hidden bg-white dark:bg-[#0d101d] border transition-all duration-200 shadow-sm hover:shadow-lg ${
           item.selected
-            ? 'border-indigo-500 ring-2 ring-indigo-500/20'
-            : 'border-slate-200 dark:border-slate-800 opacity-75'
+            ? 'border-pink-500/80 ring-2 ring-pink-500/20'
+            : 'border-slate-200 dark:border-slate-800 opacity-65'
         }`;
 
         const dimText = item.width && item.height ? `${item.width}×${item.height}` : item.ext.toUpperCase();
 
         card.innerHTML = `
-          <div class="relative aspect-[4/3] bg-slate-100 dark:bg-slate-950 overflow-hidden">
+          <div class="relative aspect-[4/3] bg-slate-100 dark:bg-[#070912] overflow-hidden">
             <img
               src="${item.url}"
               alt="รูปภาพที่ ${index + 1}"
               loading="lazy"
-              onerror="this.src='https://placehold.co/600x450/1e293b/94a3b8?text=Image+${index + 1}'"
+              onerror="this.src='https://placehold.co/600x450/0d101d/f472b6?text=Image+${index + 1}'"
               class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 cursor-pointer preview-trigger"
             />
 
             <!-- Checkbox เลือกรูป -->
-            <label class="absolute top-2.5 left-2.5 z-10 inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm shadow cursor-pointer border border-slate-200 dark:border-slate-700">
-              <input type="checkbox" class="select-checkbox w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" ${item.selected ? 'checked' : ''} />
+            <label class="absolute top-2.5 left-2.5 z-10 inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white/90 dark:bg-[#0d101d]/90 backdrop-blur-sm shadow cursor-pointer border border-slate-300 dark:border-slate-700">
+              <input type="checkbox" class="select-checkbox w-4 h-4 rounded accent-pink-500" ${item.selected ? 'checked' : ''} />
             </label>
 
             <!-- ป้ายขนาด/นามสกุล -->
-            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-sm text-white text-[10px] font-semibold">
+            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm text-amber-300 font-mono text-[10px] font-semibold border border-amber-400/30">
               #${index + 1} • ${dimText}
             </span>
 
             <!-- ปุ่มขยายดูภาพ -->
             <button
               type="button"
-              class="preview-trigger absolute bottom-2.5 right-2.5 p-2 rounded-lg bg-black/65 hover:bg-black/85 text-white opacity-0 group-hover:opacity-100 transition"
+              class="preview-trigger absolute bottom-2.5 right-2.5 p-2 rounded-lg bg-black/75 hover:bg-pink-500 text-white opacity-0 group-hover:opacity-100 transition border border-white/10"
               title="ขยายดูรูปภาพ"
             >
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1076,13 +1121,13 @@
             </button>
           </div>
 
-          <div class="p-3 flex items-center justify-between gap-2">
-            <span class="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+          <div class="p-3 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800/80">
+            <span class="text-[11px] font-mono font-medium text-slate-600 dark:text-slate-300 truncate">
               post_image_${String(index + 1).padStart(2, '0')}.${item.ext}
             </span>
             <button
               type="button"
-              class="single-dl-btn px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-300 hover:text-white text-xs font-semibold transition shrink-0"
+              class="single-dl-btn px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-gradient-to-r hover:from-cyan-500 hover:to-pink-500 text-amber-700 dark:text-amber-300 hover:text-white border border-amber-500/30 text-xs font-display font-bold transition shrink-0"
             >
               บันทึก
             </button>
@@ -1175,9 +1220,6 @@
       }
     });
 
-    /**
-     * ดาวน์โหลดรูปภาพที่เลือกทั้งหมดเป็นไฟล์รูปแยกทีละไฟล์อัตโนมัติ (แบบ Parallel 4 ไฟล์พร้อมกัน)
-     */
     els.downloadAllDirectBtn.addEventListener('click', async () => {
       const selectedImages = state.images.filter(i => i.selected);
       if (selectedImages.length === 0 || state.isZipping) return;
@@ -1228,7 +1270,7 @@
         if (successCount > 0) {
           showToast(`ดาวน์โหลดรูปภาพสำเร็จ ${successCount} / ${total} ไฟล์!`, 'success');
         } else {
-          showToast('ไม่สามารถบันทึกไฟล์อัตโนมัติได้ กรุณาลองกดปุ่มรวมเป็นไฟล์ (.ZIP)', 'warning');
+          showToast('ไม่สามารถบันทึกไฟล์อัตโนมัติได้ กรุณาลองกดปุ่มรวบเป็นไฟล์ (.ZIP)', 'warning');
         }
       } finally {
         state.isZipping = false;
@@ -1239,9 +1281,6 @@
       }
     });
 
-    /**
-     * รวมรูปภาพที่เลือกทั้งหมดเป็นไฟล์ .ZIP ในคลิกเดียว
-     */
     els.downloadZipBtn.addEventListener('click', async () => {
       const selectedImages = state.images.filter(i => i.selected);
       if (selectedImages.length === 0 || state.isZipping) return;
@@ -1327,18 +1366,18 @@
       window.__postpicRunning = true;
 
       const box = document.createElement('div');
-      box.style.cssText = 'position:fixed;top:14px;right:14px;z-index:2147483647;background:rgba(15,23,42,0.96);backdrop-filter:blur(8px);color:#fff;padding:14px 18px;border-radius:14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,0.55);border:1px solid rgba(99,102,241,0.8);min-width:280px;max-width:340px;transition:all 0.2s;';
+      box.style.cssText = 'position:fixed;top:14px;right:14px;z-index:2147483647;background:rgba(10,12,24,0.96);backdrop-filter:blur(10px);color:#fff;padding:14px 18px;border-radius:12px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:13px;box-shadow:0 16px 36px rgba(0,0,0,0.65),0 0 20px rgba(236,72,153,0.28);border:1px solid rgba(251,191,36,0.6);min-width:280px;max-width:340px;transition:all 0.2s;';
       box.innerHTML =
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;">' +
-          '<span id="pp-title" style="font-weight:700;color:#a5b4fc;font-size:12px;">📦 PostPic ZIP</span>' +
-          '<span id="pp-counter" style="font-weight:800;font-size:14px;background:#312e81;color:#e0e7ff;padding:2px 10px;border-radius:8px;letter-spacing:0.5px;">0 / 0</span>' +
+          '<span id="pp-title" style="font-weight:700;color:#67e8f9;font-size:12px;letter-spacing:0.3px;">⚡ POSTPIC ZIP</span>' +
+          '<span id="pp-counter" style="font-weight:800;font-size:13px;background:linear-gradient(90deg,#06b6d4,#ec4899,#f59e0b);color:#fff;padding:2px 10px;border-radius:6px;letter-spacing:0.5px;">0 / 0</span>' +
         '</div>' +
         '<div id="pp-msg" style="font-size:12px;color:#e2e8f0;margin-bottom:8px;line-height:1.4;">กำลังเตรียมสแกนรูปทั้งหมดในโพสต์...</div>' +
-        '<div style="width:100%;height:6px;background:#1e293b;border-radius:99px;overflow:hidden;">' +
-          '<div id="pp-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#6366f1,#10b981);transition:width 0.18s;"></div>' +
+        '<div style="width:100%;height:5px;background:#1e293b;border-radius:4px;overflow:hidden;">' +
+          '<div id="pp-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#22d3ee,#ec4899,#fbbf24);transition:width 0.18s;"></div>' +
         '</div>' +
         '<div style="display:flex;justify-content:flex-end;margin-top:8px;">' +
-          '<button id="pp-stop" style="display:none;padding:4px 10px;border-radius:7px;border:1px solid #4f46e5;background:#312e81;color:#fff;font-size:11px;font-weight:600;cursor:pointer;">หยุดสแกนและสร้างไฟล์ ZIP</button>' +
+          '<button id="pp-stop" style="display:none;padding:4px 10px;border-radius:6px;border:1px solid #f472b6;background:rgba(236,72,153,0.2);color:#fbcfe8;font-size:11px;font-weight:600;cursor:pointer;">หยุดสแกนและสร้างไฟล์ ZIP</button>' +
         '</div>';
       document.body.appendChild(box);
 
@@ -1756,11 +1795,11 @@
           a.remove();
           setTimeout(() => URL.revokeObjectURL(zipUrl), 15000);
 
-          box.style.background = 'rgba(6,78,59,0.97)';
-          box.style.borderColor = '#10b981';
-          titleEl.style.color = '#6ee7b7';
+          box.style.background = 'rgba(131,24,67,0.97)';
+          box.style.borderColor = '#fbbf24';
+          titleEl.style.color = '#fde68a';
           titleEl.textContent = '✅ ดาวน์โหลดไฟล์ .ZIP สำเร็จ!';
-          counterEl.style.background = '#047857';
+          counterEl.style.background = '#d97706';
           counterEl.textContent = validFiles.length + ' / ' + total;
           msgEl.textContent = 'รวมรูปครบทั้ง ' + validFiles.length + ' ภาพเป็นไฟล์ .ZIP เรียบร้อยแล้ว';
           barEl.style.width = '100%';
@@ -1811,7 +1850,6 @@
       if (e.target === els.sourceModal) closeSourceModal();
     });
 
-    // ดักจับการวาง (Ctrl+V) ในช่อง Textarea เพื่อดึง HTML ที่ซ่อนอยู่ในคลิปบอร์ด (จากการกด Ctrl+A -> Ctrl+C)
     els.rawSourceTextarea.addEventListener('paste', async (e) => {
       const htmlData = e.clipboardData ? e.clipboardData.getData('text/html') : '';
       const plainData = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
@@ -1822,12 +1860,12 @@
         els.rawSourceTextarea.value = '[ตรวจพบเนื้อหาโพสต์จากคลิปบอร์ด กำลังสกัดรูปภาพ...]';
         closeSourceModal();
         setLoadingState(true);
-        setStatus('loading', 'กำลังสกัดรูปภาพจากโพสต์ที่คัดลอกมา...', 'กำลังแยกเฉพาะไฟล์รูปภาพหลักและตัดรูปโปรไฟล์ออก');
+        setStatus('loading', 'กำลังดึงรูปภาพจากโพสต์ที่คัดลอกมา...', 'กำลังแยกเฉพาะไฟล์รูปภาพหลักและตัดรูปโปรไฟล์ออก');
         try {
           const extracted = extractCandidateUrlsFromHtml(payload, 'https://www.facebook.com');
           await processAndRenderCandidates(extracted);
         } catch (err) {
-          setStatus('error', 'ไม่สามารถสกัดรูปภาพได้', 'ลองใช้ปุ่มบุ๊กมาร์ก "ดูดรูปในโพสต์นี้" บนหน้าโพสต์โดยตรง');
+          setStatus('error', 'ไม่สามารถสกัดรูปภาพได้', 'ลองใช้ปุ่มบุ๊กมาร์ก "ดูดรูปทั้งหมดเป็น (.ZIP)" บนหน้าโพสต์โดยตรง');
         } finally {
           setLoadingState(false);
           els.rawSourceTextarea.value = '';
@@ -1835,7 +1873,6 @@
       }
     });
 
-    // รองรับการกด Ctrl+V ที่ใดก็ได้บนหน้าเว็บเมื่อคัดลอกหน้าโพสต์มา
     document.addEventListener('paste', async (e) => {
       if (e.target === els.postUrlInput || e.target === els.rawSourceTextarea) return;
       const htmlData = e.clipboardData ? e.clipboardData.getData('text/html') : '';
@@ -1843,7 +1880,7 @@
         e.preventDefault();
         closeSourceModal();
         setLoadingState(true);
-        setStatus('loading', 'กำลังสกัดรูปภาพจากโพสต์ที่วาง...', 'กำลังคัดกรองเฉพาะรูปภาพหลักในโพสต์');
+        setStatus('loading', 'กำลังดึงรูปภาพจากโพสต์ที่วาง...', 'กำลังคัดกรองเฉพาะรูปภาพหลักในโพสต์');
         try {
           const extracted = extractCandidateUrlsFromHtml(htmlData, 'https://www.facebook.com');
           await processAndRenderCandidates(extracted);
@@ -1862,7 +1899,7 @@
 
       closeSourceModal();
       setLoadingState(true);
-      setStatus('loading', 'กำลังสกัดลิงก์รูปภาพจากข้อความที่วาง...', 'กำลังคัดกรองเฉพาะไฟล์รูปภาพและตัดสิ่งที่ไม่เกี่ยวข้องออก');
+      setStatus('loading', 'กำลังดึงลิงก์รูปภาพจากข้อความที่วาง...', 'กำลังคัดกรองเฉพาะไฟล์รูปภาพและตัดสิ่งที่ไม่เกี่ยวข้องออก');
 
       try {
         const extracted = extractCandidateUrlsFromHtml(rawText, 'https://example.com');
