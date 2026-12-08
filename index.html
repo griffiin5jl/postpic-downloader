@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="th" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PostPic — ดาวน์โหลดเฉพาะรูปภาพจากโพสต์</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- JSZip สำหรับรวมรูปภาพทั้งหมดดาวน์โหลดเป็นไฟล์ .ZIP ในคลิกเดียว -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- Google Fonts: Inter & Noto Sans Thai -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* ปรับแต่ง Scrollbar และ Animation เล็กน้อยเพื่อความลื่นไหล */
+    body {
+      font-family: 'Noto Sans Thai', 'Inter', sans-serif;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-card {
+      animation: fadeSlideUp 0.35s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 selection:bg-indigo-500 selection:text-white flex flex-col">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/80 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- โลโก้เว็บไซต์ -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/25">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-lg tracking-tight text-slate-900 dark:text-white">PostPic</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60">
+              เฉพาะรูปภาพเท่านั้น
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">ดึงและบันทึกรูปภาพทั้งหมดจากโพสต์ในคลิกเดียว</p>
+        </div>
+      </div>
+
+      <!-- ปุ่มเครื่องมือด้านขวา -->
+      <div class="flex items-center gap-2">
+        <button
+          id="openSourceModalBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-indigo-600 dark:text-indigo-300 bg-indigo-50/80 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 border border-indigo-200 dark:border-indigo-800 transition flex items-center gap-1.5"
+          title="ปุ่มลัดดูดรูป 1 คลิก และโหมดวางเนื้อหาโพสต์"
+        >
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+          <span>ทางลัดดูดรูปโซเชียล</span>
+        </button>
+
+        <!-- ปุ่มสลับโหมดมืด/สว่าง -->
+        <button
+          id="themeToggleBtn"
+          type="button"
+          aria-label="สลับโหมดสี"
+          class="p-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition"
+        >
+          <!-- ไอคอนพระอาทิตย์ (แสดงใน Dark Mode) -->
+          <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- ไอคอนพระจันทร์ (แสดงใน Light Mode) -->
+          <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12">
+
+    <!-- ส่วนหัว Hero & ช่องวางลิงก์ -->
+    <section class="max-w-3xl mx-auto text-center mb-10">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs font-medium mb-4">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        คัดกรองอัจฉริยะ: ดึงเฉพาะรูปในโพสต์ ไร้รูปโปรไฟล์และสิ่งรบกวน
+      </div>
+
+      <h2 class="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white mb-3">
+        วางลิงก์โพสต์ แล้วดึง<span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-500 dark:from-indigo-400 dark:to-violet-400">รูปภาพทั้งหมด</span>ทันที
+      </h2>
+      <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 mb-7 max-w-xl mx-auto">
+        รองรับลิงก์โพสต์สาธารณะ บทความ อัลบั้มภาพ หรือลิงก์รูปภาพโดยตรง ระบบจะแยกเฉพาะไฟล์รูปภาพหลักของโพสต์ให้คุณดาวน์โหลดครบทุกรูปในครั้งเดียว
+      </p>
+
+      <!-- การ์ดฟอร์มกรอก URL -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl shadow-slate-200/60 dark:shadow-black/40 border border-slate-200/90 dark:border-slate-800 p-4 sm:p-6 text-left">
+        <form id="extractForm" class="space-y-4">
+          <label for="postUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            ลิงก์โพสต์ที่ต้องการดึงรูปภาพ (URL)
+          </label>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <div class="relative flex-1 flex items-center">
+              <!-- ไอคอนลิงก์ -->
+              <div class="absolute left-3.5 text-slate-400 pointer-events-none">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+              </div>
+
+              <input
+                id="postUrlInput"
+                type="url"
+                required
+                placeholder="https://www.reddit.com/r/... หรือลิงก์โพสต์สาธารณะ..."
+                class="w-full pl-11 pr-24 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition"
+              />
+
+              <!-- ปุ่มวางลิงก์ / ล้างข้อความ ในช่อง Input -->
+              <div class="absolute right-2 flex items-center gap-1">
+                <button
+                  id="clearInputBtn"
+                  type="button"
+                  class="hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition"
+                  title="ล้างข้อความ"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+                <button
+                  id="pasteBtn"
+                  type="button"
+                  class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 shadow-sm transition"
+                >
+                  วางลิงก์
+                </button>
+              </div>
+            </div>
+
+            <!-- ปุ่มกดดึงรูป -->
+            <button
+              id="fetchBtn"
+              type="submit"
+              class="px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2 shrink-0 min-h-[48px]"
+            >
+              <svg id="fetchIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <svg id="fetchSpinner" class="w-5 h-5 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span id="fetchBtnText">ดึงรูปภาพ</span>
+            </button>
+          </div>
+
+          <!-- ตัวเลือกการกรองเฉพาะรูปภาพ -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-xs text-slate-600 dark:text-slate-400">
+            <div class="flex flex-wrap items-center gap-4">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="strictFilterCheckbox" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800" />
+                <span>กรองเฉพาะรูปหลักในโพสต์ (ตัดไอคอน/รูปเล็กออก)</span>
+              </label>
+
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="dedupeCheckbox" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800" />
+                <span>ตัดรูปซ้ำอัตโนมัติ</span>
+              </label>
+            </div>
+
+            <!-- ปุ่มทดสอบตัวอย่าง -->
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-400">ลองทดสอบ:</span>
+              <button
+                type="button"
+                data-sample="gallery"
+                class="sample-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-medium transition"
+              >
+                โพสต์ 6 รูปภาพ
+              </button>
+              <button
+                type="button"
+                data-sample="reddit"
+                class="sample-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-medium transition"
+              >
+                ลิงก์ Reddit จริง
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== STATUS / PROGRESS BANNER ==================== -->
+    <div id="statusBox" class="hidden max-w-3xl mx-auto mb-8 rounded-2xl p-4 sm:p-5 border transition-all">
+      <div class="flex items-start gap-3">
+        <div id="statusIcon" class="mt-0.5 shrink-0"></div>
+        <div class="flex-1 text-sm">
+          <p id="statusTitle" class="font-semibold"></p>
+          <p id="statusDesc" class="mt-1 opacity-90 text-xs sm:text-sm leading-relaxed"></p>
+          <div id="statusActionWrap" class="mt-3.5 hidden flex flex-wrap items-center gap-2">
+            <button
+              id="fallbackSourceBtn"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span>เปิดทางลัดดูดรูปโซเชียล (1 คลิก / Ctrl+V)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== RESULTS GALLERY SECTION ==================== -->
+    <section id="resultsSection" class="hidden space-y-6">
+      <!-- แถบควบคุมการดาวน์โหลดทั้งหมด -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 font-bold text-sm" id="imageCountBadge">
+              0
+            </span>
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                รูปภาพที่ดึงได้จากโพสต์
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400" id="selectedSummaryText">
+                เลือกไว้ 0 จาก 0 รูป
+              </p>
+            </div>
+          </div>
+
+          <div class="h-6 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block"></div>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="selectAllBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+            >
+              เลือกทั้งหมด
+            </button>
+            <button
+              id="deselectAllBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+            >
+              ไม่เลือกเลย
+            </button>
+          </div>
+        </div>
+
+        <!-- ปุ่มดาวน์โหลดทั้งหมด -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            id="downloadAllDirectBtn"
+            type="button"
+            class="flex-1 sm:flex-none px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:pointer-events-none text-white font-semibold text-xs sm:text-sm shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2 min-h-[44px]"
+            title="ดาวน์โหลดเป็นไฟล์รูปแยกทีละไฟล์ลงโฟลเดอร์ Downloads อัตโนมัติ (เหมาะสำหรับลากเข้าโปรแกรมตัดต่อ)"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </svg>
+            <span id="downloadAllDirectText">โหลดไฟล์รูปทั้งหมด</span>
+          </button>
+
+          <button
+            id="downloadZipBtn"
+            type="button"
+            class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:pointer-events-none text-white font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2 min-h-[44px]"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span id="downloadZipText">รวมเป็นไฟล์ (.ZIP)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- แถบแสดงความคืบหน้าการบีบอัดไฟล์ ZIP -->
+      <div id="zipProgressWrap" class="hidden bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs font-semibold text-indigo-700 dark:text-indigo-300 mb-2">
+          <span id="zipProgressLabel">กำลังเตรียมไฟล์รูปภาพ...</span>
+          <span id="zipProgressPercent">0%</span>
+        </div>
+        <div class="w-full h-2 bg-indigo-200 dark:bg-indigo-900 rounded-full overflow-hidden">
+          <div id="zipProgressBar" class="h-full bg-indigo-600 transition-all duration-200" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- ตารางแสดงรูปภาพทั้งหมดในโพสต์ -->
+      <div id="imagesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+        <!-- การ์ดรูปภาพจะถูกสร้างด้วย JavaScript -->
+      </div>
+    </section>
+
+    <!-- ==================== EMPTY / GUIDE STATE ==================== -->
+    <section id="guideSection" class="max-w-4xl mx-auto mt-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white dark:bg-slate-900/70 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm mb-3">1</div>
+          <h3 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">คัดลอกลิงก์โพสต์</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            กดแชร์ (Share) หรือคัดลอกลิงก์ URL ของโพสต์ที่ต้องการ แล้วนำมาวางในช่องด้านบน
+          </p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900/70 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm mb-3">2</div>
+          <h3 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">คัดกรองเฉพาะรูปภาพ</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            ระบบจะวิเคราะห์โครงสร้างโพสต์และดึงออกมาเฉพาะไฟล์รูปภาพหลัก โดยไม่เอาข้อความหรือไอคอนติดมาด้วย
+          </p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900/70 p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center font-bold text-sm mb-3">3</div>
+          <h3 class="font-semibold text-slate-900 dark:text-white text-sm mb-1">โหลดครบทุกรูปในคลิกเดียว</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            กดปุ่ม "ดาวน์โหลดทั้งหมด (.ZIP)" เพื่อเก็บรูปทั้งหมดของโพสต์ลงเครื่องพร้อมกันทันที
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    <div class="max-w-6xl mx-auto px-4">
+      PostPic Downloader • ประมวลผลบนเบราว์เซอร์ของคุณโดยตรง ไม่เก็บประวัติลิงก์หรือรูปภาพ
+    </div>
+  </footer>
+
+  <!-- ==================== LIGHTBOX MODAL (ดูรูปขยาย) ==================== -->
+  <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-4xl w-full bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-2xl">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <span id="lightboxMeta" class="text-xs font-medium text-slate-300">ตัวอย่างรูปภาพ</span>
+        <div class="flex items-center gap-2">
+          <button
+            id="lightboxDownloadBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center gap-1.5"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            บันทึกรูปนี้
+          </button>
+          <button
+            id="closeLightboxBtn"
+            type="button"
+            class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="bg-black flex items-center justify-center max-h-[78vh] overflow-auto p-2">
+        <img id="lightboxImg" src="" alt="Preview" class="max-w-full max-h-[74vh] object-contain rounded-lg" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== RAW SOURCE / PASTE MODAL ==================== -->
+  <div id="sourceModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 max-w-2xl w-full rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-bold text-slate-900 dark:text-white text-base">ทางลัดดูดรูปจาก Facebook / IG / โซเชียล (ไม่ต้องสนระบบบล็อก)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            เลือกใช้วิธีที่สะดวกที่สุดด้านล่าง ดึงรูปจากโพสต์ที่เปิดอยู่ได้ทันทีในไม่กี่วินาที
+          </p>
+        </div>
+        <button id="closeSourceModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5 overflow-y-auto">
+        <!-- วิธีที่ 1: ปุ่มบุ๊กมาร์ก 1 คลิก -->
+        <div class="p-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white">รวมเป็น .ZIP อัตโนมัติ</span>
+              วิธีที่ 1: ปุ่มบุ๊กมาร์ก "ดูดรูปทั้งหมดเป็นไฟล์ .ZIP" (ไฟล์เดียวครบทุกรูป)
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <strong>สำคัญ:</strong> ให้ <strong>คลิกขวาแล้วลบปุ่มบุ๊กมาร์กอันเก่าบนแถบด้านบนออกก่อน</strong> จากนั้นลากปุ่มสีม่วงด้านล่างนี้ขึ้นไปวางแทนที่ เวลาเปิดหน้าดูรูป Facebook (<code>facebook.com/photo...</code>) กดปุ่มนี้ 1 ครั้ง ระบบจะไล่เก็บทุกรูปในโพสต์แล้วรวมเป็นไฟล์ <strong>.ZIP ไฟล์เดียว</strong> ลงเครื่องให้ทันทีครับ
+          </p>
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
+            <a
+              id="bookmarkletLink"
+              href="#"
+              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-bold shadow-md cursor-grab active:cursor-grabbing inline-flex items-center gap-2 select-none"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>ดูดรูปทั้งหมดเป็น (.ZIP) 📦</span>
+            </a>
+
+            <button
+              id="copyBookmarkletBtn"
+              type="button"
+              class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition"
+            >
+              คัดลอกโค้ดบุ๊กมาร์ก
+            </button>
+          </div>
+        </div>
+
+        <!-- วิธีที่ 2: คัดลอกหน้าโพสต์ (Ctrl+A -> Ctrl+C -> Ctrl+V) -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">
+              วิธีที่ 2: คัดลอกหน้าโพสต์แล้วมาวาง (Ctrl+A → Ctrl+C → Ctrl+V)
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            <strong>สำคัญ:</strong> หากคุณอยู่หน้าดูรูปพื้นหลังสีดำ (<code>facebook.com/photo...</code>) ให้กดปุ่ม <strong>"ดูโพสต์"</strong> มุมขวาบนก่อน เพื่อให้โพสต์แสดงรูปทั้งหมด จากนั้นค่อยกด <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border text-[11px]">Ctrl+A</kbd> → <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border text-[11px]">Ctrl+C</kbd> แล้วคลิกวาง <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border text-[11px]">Ctrl+V</kbd> ในช่องด้านล่าง
+          </p>
+
+          <textarea
+            id="rawSourceTextarea"
+            rows="4"
+            placeholder="คลิกช่องนี้แล้วกด Ctrl+V เพื่อวางสิ่งที่คัดลอกมาจากหน้าโพสต์..."
+            class="w-full p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          ></textarea>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button
+              id="cancelSourceBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+            >
+              ปิดหน้าต่าง
+            </button>
+            <button
+              id="parseRawSourceBtn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-md transition"
+            >
+              สกัดเฉพาะรูปภาพทันที
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // --- 1. Application State ---
+    const state = {
+      images: [],
+      isLoading: false,
+      isZipping: false,
+      lightboxItem: null,
+      lightboxIndex: 0
+    };
+
+    // --- 2. DOM Elements ---
+    const els = {
+      openSourceModalBtn: document.getElementById('openSourceModalBtn'),
+      themeToggleBtn: document.getElementById('themeToggleBtn'),
+      extractForm: document.getElementById('extractForm'),
+      postUrlInput: document.getElementById('postUrlInput'),
+      clearInputBtn: document.getElementById('clearInputBtn'),
+      pasteBtn: document.getElementById('pasteBtn'),
+      fetchBtn: document.getElementById('fetchBtn'),
+      fetchIcon: document.getElementById('fetchIcon'),
+      fetchSpinner: document.getElementById('fetchSpinner'),
+      fetchBtnText: document.getElementById('fetchBtnText'),
+      strictFilterCheckbox: document.getElementById('strictFilterCheckbox'),
+      dedupeCheckbox: document.getElementById('dedupeCheckbox'),
+      sampleBtns: document.querySelectorAll('.sample-btn'),
+      statusBox: document.getElementById('statusBox'),
+      statusIcon: document.getElementById('statusIcon'),
+      statusTitle: document.getElementById('statusTitle'),
+      statusDesc: document.getElementById('statusDesc'),
+      statusActionWrap: document.getElementById('statusActionWrap'),
+      fallbackSourceBtn: document.getElementById('fallbackSourceBtn'),
+      resultsSection: document.getElementById('resultsSection'),
+      imageCountBadge: document.getElementById('imageCountBadge'),
+      selectedSummaryText: document.getElementById('selectedSummaryText'),
+      selectAllBtn: document.getElementById('selectAllBtn'),
+      deselectAllBtn: document.getElementById('deselectAllBtn'),
+      downloadAllDirectBtn: document.getElementById('downloadAllDirectBtn'),
+      downloadAllDirectText: document.getElementById('downloadAllDirectText'),
+      downloadZipBtn: document.getElementById('downloadZipBtn'),
+      downloadZipText: document.getElementById('downloadZipText'),
+      zipProgressWrap: document.getElementById('zipProgressWrap'),
+      zipProgressLabel: document.getElementById('zipProgressLabel'),
+      zipProgressPercent: document.getElementById('zipProgressPercent'),
+      zipProgressBar: document.getElementById('zipProgressBar'),
+      imagesGrid: document.getElementById('imagesGrid'),
+      guideSection: document.getElementById('guideSection'),
+      lightboxModal: document.getElementById('lightboxModal'),
+      lightboxMeta: document.getElementById('lightboxMeta'),
+      lightboxDownloadBtn: document.getElementById('lightboxDownloadBtn'),
+      closeLightboxBtn: document.getElementById('closeLightboxBtn'),
+      lightboxImg: document.getElementById('lightboxImg'),
+      sourceModal: document.getElementById('sourceModal'),
+      closeSourceModalBtn: document.getElementById('closeSourceModalBtn'),
+      bookmarkletLink: document.getElementById('bookmarkletLink'),
+      copyBookmarkletBtn: document.getElementById('copyBookmarkletBtn'),
+      rawSourceTextarea: document.getElementById('rawSourceTextarea'),
+      cancelSourceBtn: document.getElementById('cancelSourceBtn'),
+      parseRawSourceBtn: document.getElementById('parseRawSourceBtn'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    // --- 3. Theme Management ---
+    function initTheme() {
+      const savedTheme = localStorage.getItem('postpic_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+    initTheme();
+
+    els.themeToggleBtn.addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('postpic_theme', isDark ? 'dark' : 'light');
+    });
+
+    // --- 4. Toast & Status Helpers ---
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        warning: 'bg-amber-600 text-white border-amber-500',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      els.toastContainer.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function setStatus(type, title, desc, showFallback = false) {
+      els.statusBox.classList.remove(
+        'hidden',
+        'bg-indigo-50', 'dark:bg-indigo-950/40', 'border-indigo-200', 'dark:border-indigo-800', 'text-indigo-900', 'dark:text-indigo-200',
+        'bg-emerald-50', 'dark:bg-emerald-950/40', 'border-emerald-200', 'dark:border-emerald-800', 'text-emerald-900', 'dark:text-emerald-200',
+        'bg-amber-50', 'dark:bg-amber-950/40', 'border-amber-200', 'dark:border-amber-800', 'text-amber-900', 'dark:text-amber-200',
+        'bg-rose-50', 'dark:bg-rose-950/40', 'border-rose-200', 'dark:border-rose-800', 'text-rose-900', 'dark:text-rose-200'
+      );
+
+      if (type === 'loading') {
+        els.statusBox.classList.add('bg-indigo-50', 'dark:bg-indigo-950/40', 'border-indigo-200', 'dark:border-indigo-800', 'text-indigo-900', 'dark:text-indigo-200');
+        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>`;
+      } else if (type === 'success') {
+        els.statusBox.classList.add('bg-emerald-50', 'dark:bg-emerald-950/40', 'border-emerald-200', 'dark:border-emerald-800', 'text-emerald-900', 'dark:text-emerald-200');
+        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
+      } else if (type === 'warning') {
+        els.statusBox.classList.add('bg-amber-50', 'dark:bg-amber-950/40', 'border-amber-200', 'dark:border-amber-800', 'text-amber-900', 'dark:text-amber-200');
+        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`;
+      } else {
+        els.statusBox.classList.add('bg-rose-50', 'dark:bg-rose-950/40', 'border-rose-200', 'dark:border-rose-800', 'text-rose-900', 'dark:text-rose-200');
+        els.statusIcon.innerHTML = `<svg class="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`;
+      }
+
+      els.statusTitle.textContent = title;
+      els.statusDesc.textContent = desc;
+      if (showFallback) {
+        els.statusActionWrap.classList.remove('hidden');
+      } else {
+        els.statusActionWrap.classList.add('hidden');
+      }
+    }
+
+    function setLoadingState(loading) {
+      state.isLoading = loading;
+      els.fetchBtn.disabled = loading;
+      if (loading) {
+        els.fetchIcon.classList.add('hidden');
+        els.fetchSpinner.classList.remove('hidden');
+        els.fetchBtnText.textContent = 'กำลังดึงรูป...';
+      } else {
+        els.fetchIcon.classList.remove('hidden');
+        els.fetchSpinner.classList.add('hidden');
+        els.fetchBtnText.textContent = 'ดึงรูปภาพ';
+      }
+    }
+
+    // --- 5. Input Controls ---
+    function syncClearBtn() {
+      if (els.postUrlInput.value.trim().length > 0) {
+        els.clearInputBtn.classList.remove('hidden');
+      } else {
+        els.clearInputBtn.classList.add('hidden');
+      }
+    }
+
+    els.postUrlInput.addEventListener('input', syncClearBtn);
+
+    els.clearInputBtn.addEventListener('click', () => {
+      els.postUrlInput.value = '';
+      syncClearBtn();
+      els.postUrlInput.focus();
+    });
+
+    els.pasteBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          if (text) {
+            els.postUrlInput.value = text.trim();
+            syncClearBtn();
+            showToast('วางลิงก์เรียบร้อยแล้ว', 'success');
+            return;
+          }
+        }
+      } catch (err) {
+        // Fallback if clipboard permission is blocked in iframe
+      }
+      els.postUrlInput.focus();
+      showToast('กด Ctrl+V ในช่องกรอกลิงก์ได้เลยครับ', 'info');
+    });
+
+    // --- 6. Sample Posts ---
+    const SAMPLE_GALLERY_URLS = [
+      'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1400&q=85',
+      'https://images.unsplash.com/photo-1518173946687-a4c8892bbd9f?auto=format&fit=crop&w=1400&q=85'
+    ];
+
+    els.sampleBtns.forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const mode = btn.getAttribute('data-sample');
+        if (mode === 'gallery') {
+          els.postUrlInput.value = 'https://example.com/posts/scenic-nature-album-2026';
+          syncClearBtn();
+          setLoadingState(true);
+          setStatus('loading', 'กำลังดึงรูปภาพจากอัลบั้มตัวอย่าง...', 'กำลังคัดกรองเฉพาะไฟล์รูปภาพหลัก');
+          await processAndRenderCandidates(SAMPLE_GALLERY_URLS);
+          setLoadingState(false);
+        } else if (mode === 'reddit') {
+          const redditSampleUrl = 'https://www.reddit.com/r/EarthPorn/top/.json?limit=6';
+          els.postUrlInput.value = 'https://www.reddit.com/r/EarthPorn/';
+          syncClearBtn();
+          setLoadingState(true);
+          setStatus('loading', 'กำลังดึงรูปภาพจาก Reddit...', 'กำลังเชื่อมต่อและแยกเฉพาะรูปภาพความละเอียดสูง');
+          try {
+            const res = await fetch(redditSampleUrl);
+            const data = await res.json();
+            const urls = [];
+            const children = data?.data?.children || [];
+            for (const c of children) {
+              const u = c?.data?.url_overridden_by_dest || c?.data?.url || '';
+              if (/\.(jpg|jpeg|png|webp)(\?|$)/i.test(u)) {
+                urls.push(u.replace(/&amp;/g, '&'));
+              }
+            }
+            await processAndRenderCandidates(urls.length ? urls : SAMPLE_GALLERY_URLS);
+          } catch (err) {
+            await processAndRenderCandidates(SAMPLE_GALLERY_URLS);
+          } finally {
+            setLoadingState(false);
+          }
+        }
+      });
+    });
+
+    // --- 7. URL & HTML Extraction Engine ---
+    function inferExtension(url) {
+      const clean = url.split('?')[0].split('#')[0].toLowerCase();
+      if (clean.endsWith('.png')) return 'png';
+      if (clean.endsWith('.webp')) return 'webp';
+      if (clean.endsWith('.gif')) return 'gif';
+      return 'jpg';
+    }
+
+    function isNoiseImageUrl(url) {
+      return /(favicon|apple-touch-icon|logo|avatar|profile_pic|emoji|sprite|badge|icon|1x1|pixel|tracking|analytics|ads|doubleclick|rsrc\.php|static\.cdninstagram\.com\/rsrc)/i.test(url);
+    }
+
+    function extractCandidateUrlsFromHtml(rawInput, baseUrl = 'https://example.com') {
+      const candidates = [];
+      const strict = els.strictFilterCheckbox.checked;
+
+      // 1. Parse HTML tags via DOMParser if HTML markup is present
+      if (rawInput.includes('<')) {
+        try {
+          const doc = new DOMParser().parseFromString(rawInput, 'text/html');
+
+          // Meta og:image / twitter:image
+          doc.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]').forEach(meta => {
+            const content = meta.getAttribute('content');
+            if (content) candidates.push(content);
+          });
+
+          // Image tags
+          doc.querySelectorAll('img').forEach(img => {
+            if (strict && (img.closest('nav') || img.closest('header') || img.closest('footer'))) return;
+            const wAttr = parseInt(img.getAttribute('width') || '0', 10);
+            const hAttr = parseInt(img.getAttribute('height') || '0', 10);
+            if (strict && ((wAttr > 0 && wAttr < 120) || (hAttr > 0 && hAttr < 120))) return;
+
+            let src = img.getAttribute('src') || img.getAttribute('data-src') || img.getAttribute('data-lazy-src') || '';
+            const srcset = img.getAttribute('srcset');
+            if (srcset) {
+              const parts = srcset.split(',').map(s => s.trim().split(' ')[0]).filter(Boolean);
+              if (parts.length > 0) src = parts[parts.length - 1];
+            }
+            if (src && !src.startsWith('data:')) {
+              try {
+                candidates.push(new URL(src, baseUrl).href);
+              } catch (e) {
+                if (src.startsWith('http')) candidates.push(src);
+              }
+            }
+          });
+        } catch (err) {
+          console.warn('DOMParser fallback to regex:', err);
+        }
+      }
+
+      // 2. Regex extraction for direct URLs and JSON-escaped URLs
+      const normalizedText = rawInput.replace(/\\\//g, '/').replace(/&amp;/g, '&');
+      const urlRegex = /https?:\/\/[^\s"'<>\\)]+/gi;
+      const matches = normalizedText.match(urlRegex) || [];
+      for (const m of matches) {
+        const cleanUrl = m.replace(/[,;.)]+$/, '');
+        if (/\.(jpg|jpeg|png|webp|gif|avif)(\?|$)/i.test(cleanUrl) || /scontent|fbcdn|cdninstagram|pbs\.twimg\.com\/media|redd\.it|imgur\.com/i.test(cleanUrl)) {
+          candidates.push(cleanUrl);
+        }
+      }
+
+      return candidates.filter(u => {
+        if (!u || !u.startsWith('http')) return false;
+        if (strict && isNoiseImageUrl(u)) return false;
+        return true;
+      });
+    }
+
+    function probeImage(url) {
+      return new Promise(resolve => {
+        const img = new Image();
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            resolve({ ok: true, width: 0, height: 0 });
+          }
+        }, 4500);
+
+        img.onload = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve({ ok: true, width: img.naturalWidth || 0, height: img.naturalHeight || 0 });
+        };
+
+        img.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          // Keep Facebook/IG signed CDN links even if cross-origin Image probe fails
+          if (/scontent|fbcdn|cdninstagram/i.test(url)) {
+            resolve({ ok: true, width: 0, height: 0 });
+          } else {
+            resolve({ ok: false, width: 0, height: 0 });
+          }
+        };
+
+        img.src = url;
+      });
+    }
+
+    async function processAndRenderCandidates(rawUrls) {
+      const strict = els.strictFilterCheckbox.checked;
+      const dedupe = els.dedupeCheckbox.checked;
+
+      const uniqueList = [];
+      const seenKeys = new Set();
+
+      for (const u of rawUrls) {
+        const key = dedupe ? u.split('?')[0] : u;
+        if (!seenKeys.has(key)) {
+          seenKeys.add(key);
+          uniqueList.push(u);
+        }
+      }
+
+      if (uniqueList.length === 0) {
+        setStatus(
+          'warning',
+          'ไม่พบรูปภาพในลิงก์นี้',
+          'หากเป็นโพสต์จาก Facebook, Instagram หรือโซเชียลมีเดียที่ต้องล็อกอิน กรุณาใช้ปุ่มทางลัดด้านล่างเพื่อดูดรูปได้ทันที',
+          true
+        );
+        return;
+      }
+
+      const probed = await Promise.all(
+        uniqueList.map(async (url, idx) => {
+          const meta = await probeImage(url);
+          return {
+            id: `img_${Date.now()}_${idx}`,
+            url,
+            ext: inferExtension(url),
+            width: meta.width,
+            height: meta.height,
+            ok: meta.ok,
+            selected: true
+          };
+        })
+      );
+
+      const filtered = probed.filter(item => {
+        if (!item.ok) return false;
+        if (strict && item.width > 0 && item.height > 0 && (item.width < 150 || item.height < 150)) {
+          return false;
+        }
+        return true;
+      });
+
+      state.images = filtered;
+
+      if (state.images.length === 0) {
+        setStatus(
+          'warning',
+          'ไม่พบรูปภาพขนาดใหญ่ที่เข้าเงื่อนไข',
+          'ลองปิดตัวเลือก "กรองเฉพาะรูปหลักในโพสต์" หรือใช้ปุ่มทางลัดดูดรูปโซเชียลด้านล่างครับ',
+          true
+        );
+        els.resultsSection.classList.add('hidden');
+        return;
+      }
+
+      els.guideSection.classList.add('hidden');
+      els.resultsSection.classList.remove('hidden');
+      setStatus(
+        'success',
+        `ดึงรูปภาพสำเร็จทั้งหมด ${state.images.length} รูป!`,
+        'สามารถกดปุ่ม "โหลดไฟล์รูปทั้งหมด" เพื่อบันทึกแยกเป็นไฟล์ภาพลงโฟลเดอร์ Downloads หรือกดรวมเป็นไฟล์ .ZIP ได้ทันที'
+      );
+      renderGallery();
+    }
+
+    async function handleExtractUrl(rawUrl) {
+      const trimmed = rawUrl.trim();
+      if (!trimmed) return;
+
+      let parsedUrl;
+      try {
+        parsedUrl = new URL(trimmed);
+      } catch (e) {
+        setStatus('error', 'รูปแบบลิงก์ไม่ถูกต้อง', 'กรุณาวางลิงก์ URL ที่ขึ้นต้นด้วย https://');
+        return;
+      }
+
+      setLoadingState(true);
+      setStatus('loading', 'กำลังเชื่อมต่อและวิเคราะห์โครงสร้างโพสต์...', 'ระบบกำลังแยกเฉพาะไฟล์รูปภาพหลักออกจากหน้าเว็บ');
+
+      try {
+        const host = parsedUrl.hostname.toLowerCase();
+
+        // 1. Direct Image URL
+        if (/\.(jpg|jpeg|png|webp|gif|avif)(\?|$)/i.test(parsedUrl.pathname)) {
+          await processAndRenderCandidates([trimmed]);
+          return;
+        }
+
+        // 2. Social media domains that block cross-origin requests without login
+        if (/(facebook\.com|fb\.com|fb\.watch|instagram\.com|threads\.net|tiktok\.com)/i.test(host)) {
+          setStatus(
+            'warning',
+            'แพลตฟอร์มนี้จำกัดการเข้าถึงจากภายนอกโดยตรง',
+            'เนื่องจากระบบความปลอดภัยของโซเชียลมีเดียต้องใช้การล็อกอิน คุณสามารถใช้ปุ่มบุ๊กมาร์ก "ดูดรูปในโพสต์นี้ ⚡ (Turbo)" หรือวิธี Ctrl+A → Ctrl+C → Ctrl+V เพื่อดูดรูปทั้งหมดได้ใน 1 คลิกครับ',
+            true
+          );
+          openSourceModal();
+          return;
+        }
+
+        // 3. Reddit Public JSON API
+        if (host.includes('reddit.com')) {
+          const jsonUrl = `https://www.reddit.com${parsedUrl.pathname.replace(/\/$/, '')}.json`;
+          const res = await fetch(jsonUrl);
+          if (res.ok) {
+            const json = await res.json();
+            const post = Array.isArray(json) ? json[0]?.data?.children?.[0]?.data : json?.data?.children?.[0]?.data;
+            const urls = [];
+            if (post?.media_metadata) {
+              Object.values(post.media_metadata).forEach(m => {
+                const u = m?.s?.u || m?.s?.gif;
+                if (u) urls.push(u.replace(/&amp;/g, '&'));
+              });
+            }
+            if (urls.length === 0 && post?.url_overridden_by_dest) {
+              urls.push(post.url_overridden_by_dest.replace(/&amp;/g, '&'));
+            }
+            if (urls.length > 0) {
+              await processAndRenderCandidates(urls);
+              return;
+            }
+          }
+        }
+
+        // 4. General Public Webpage via CORS Proxy
+        const proxyEndpoints = [
+          `https://api.allorigins.win/get?url=${encodeURIComponent(trimmed)}`,
+          `https://corsproxy.io/?${encodeURIComponent(trimmed)}`
+        ];
+
+        let htmlContent = '';
+        for (const endpoint of proxyEndpoints) {
+          try {
+            const res = await fetch(endpoint);
+            if (!res.ok) continue;
+            if (endpoint.includes('allorigins')) {
+              const data = await res.json();
+              htmlContent = data.contents || '';
+            } else {
+              htmlContent = await res.text();
+            }
+            if (htmlContent) break;
+          } catch (e) {
+            // Try next proxy
+          }
+        }
+
+        if (!htmlContent) {
+          setStatus(
+            'warning',
+            'ไม่สามารถดึงข้อมูลจากลิงก์นี้ได้โดยตรง',
+            'เว็บไซต์ต้นทางอาจป้องกันการดึงข้อมูลภายนอก คุณสามารถใช้ทางลัดคัดลอกหน้าโพสต์ (Ctrl+A → Ctrl+C → Ctrl+V) เพื่อสกัดรูปภาพทั้งหมดแทนได้ทันทีครับ',
+            true
+          );
+          return;
+        }
+
+        const extracted = extractCandidateUrlsFromHtml(htmlContent, trimmed);
+        await processAndRenderCandidates(extracted);
+      } catch (err) {
+        setStatus(
+          'error',
+          'เกิดข้อผิดพลาดในการดึงข้อมูล',
+          'กรุณาลองใหม่อีกครั้ง หรือใช้โหมดทางลัดดูดรูปโซเชียลด้านล่างครับ',
+          true
+        );
+      } finally {
+        setLoadingState(false);
+      }
+    }
+
+    // --- 8. Gallery Rendering & Selection ---
+    function updateSelectionSummary() {
+      const total = state.images.length;
+      const selectedCount = state.images.filter(i => i.selected).length;
+
+      els.imageCountBadge.textContent = total;
+      els.selectedSummaryText.textContent = `เลือกไว้ ${selectedCount} จาก ${total} รูป`;
+
+      const disableActions = selectedCount === 0 || state.isZipping;
+      els.downloadAllDirectBtn.disabled = disableActions;
+      els.downloadZipBtn.disabled = disableActions;
+      els.downloadAllDirectText.textContent = selectedCount > 0 ? `โหลดไฟล์รูปทั้งหมด (${selectedCount})` : 'โหลดไฟล์รูปทั้งหมด';
+      els.downloadZipText.textContent = selectedCount > 0 ? `รวมเป็นไฟล์ (.ZIP) (${selectedCount})` : 'รวมเป็นไฟล์ (.ZIP)';
+    }
+
+    function renderGallery() {
+      els.imagesGrid.innerHTML = '';
+
+      state.images.forEach((item, index) => {
+        const card = document.createElement('div');
+        card.className = `animate-card group relative rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border transition-all duration-200 shadow-sm hover:shadow-md ${
+          item.selected
+            ? 'border-indigo-500 ring-2 ring-indigo-500/20'
+            : 'border-slate-200 dark:border-slate-800 opacity-75'
+        }`;
+
+        const dimText = item.width && item.height ? `${item.width}×${item.height}` : item.ext.toUpperCase();
+
+        card.innerHTML = `
+          <div class="relative aspect-[4/3] bg-slate-100 dark:bg-slate-950 overflow-hidden">
+            <img
+              src="${item.url}"
+              alt="รูปภาพที่ ${index + 1}"
+              loading="lazy"
+              onerror="this.src='https://placehold.co/600x450/1e293b/94a3b8?text=Image+${index + 1}'"
+              class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 cursor-pointer preview-trigger"
+            />
+
+            <!-- Checkbox เลือกรูป -->
+            <label class="absolute top-2.5 left-2.5 z-10 inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm shadow cursor-pointer border border-slate-200 dark:border-slate-700">
+              <input type="checkbox" class="select-checkbox w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" ${item.selected ? 'checked' : ''} />
+            </label>
+
+            <!-- ป้ายขนาด/นามสกุล -->
+            <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-sm text-white text-[10px] font-semibold">
+              #${index + 1} • ${dimText}
+            </span>
+
+            <!-- ปุ่มขยายดูภาพ -->
+            <button
+              type="button"
+              class="preview-trigger absolute bottom-2.5 right-2.5 p-2 rounded-lg bg-black/65 hover:bg-black/85 text-white opacity-0 group-hover:opacity-100 transition"
+              title="ขยายดูรูปภาพ"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="p-3 flex items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+              post_image_${String(index + 1).padStart(2, '0')}.${item.ext}
+            </span>
+            <button
+              type="button"
+              class="single-dl-btn px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-600 text-indigo-600 dark:text-indigo-300 hover:text-white text-xs font-semibold transition shrink-0"
+            >
+              บันทึก
+            </button>
+          </div>
+        `;
+
+        const checkbox = card.querySelector('.select-checkbox');
+        checkbox.addEventListener('change', () => {
+          item.selected = checkbox.checked;
+          renderGallery();
+        });
+
+        card.querySelectorAll('.preview-trigger').forEach(el => {
+          el.addEventListener('click', () => openLightbox(item, index));
+        });
+
+        card.querySelector('.single-dl-btn').addEventListener('click', () => {
+          downloadSingleImage(item, index);
+        });
+
+        els.imagesGrid.appendChild(card);
+      });
+
+      updateSelectionSummary();
+    }
+
+    els.selectAllBtn.addEventListener('click', () => {
+      state.images.forEach(i => (i.selected = true));
+      renderGallery();
+    });
+
+    els.deselectAllBtn.addEventListener('click', () => {
+      state.images.forEach(i => (i.selected = false));
+      renderGallery();
+    });
+
+    // --- 9. Download & Lightbox Helpers ---
+    async function fetchImageBlob(url) {
+      try {
+        const res = await fetch(url);
+        if (res.ok) return await res.blob();
+      } catch (e) {
+        // Fallback via CORS proxy if direct fetch is blocked
+      }
+      const proxyRes = await fetch(`https://corsproxy.io/?${encodeURIComponent(url)}`);
+      if (!proxyRes.ok) throw new Error('Failed to fetch image blob');
+      return await proxyRes.blob();
+    }
+
+    async function downloadSingleImage(item, index) {
+      const filename = `post_image_${String(index + 1).padStart(2, '0')}.${item.ext}`;
+      try {
+        const blob = await fetchImageBlob(item.url);
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+        showToast(`บันทึก ${filename} เรียบร้อย`, 'success');
+      } catch (err) {
+        window.open(item.url, '_blank', 'noopener');
+        showToast('เปิดรูปภาพในแท็บใหม่เพื่อให้กดบันทึกได้ทันที', 'info');
+      }
+    }
+
+    function openLightbox(item, index) {
+      state.lightboxItem = item;
+      state.lightboxIndex = index;
+      els.lightboxImg.src = item.url;
+      const dimText = item.width && item.height ? ` (${item.width}×${item.height}px)` : '';
+      els.lightboxMeta.textContent = `รูปที่ ${index + 1} จาก ${state.images.length}${dimText}`;
+      els.lightboxModal.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      els.lightboxModal.classList.add('hidden');
+      els.lightboxImg.src = '';
+    }
+
+    els.closeLightboxBtn.addEventListener('click', closeLightbox);
+    els.lightboxModal.addEventListener('click', (e) => {
+      if (e.target === els.lightboxModal) closeLightbox();
+    });
+    els.lightboxDownloadBtn.addEventListener('click', () => {
+      if (state.lightboxItem) {
+        downloadSingleImage(state.lightboxItem, state.lightboxIndex);
+      }
+    });
+
+    /**
+     * ดาวน์โหลดรูปภาพที่เลือกทั้งหมดเป็นไฟล์รูปแยกทีละไฟล์อัตโนมัติ (แบบ Parallel 4 ไฟล์พร้อมกัน)
+     */
+    els.downloadAllDirectBtn.addEventListener('click', async () => {
+      const selectedImages = state.images.filter(i => i.selected);
+      if (selectedImages.length === 0 || state.isZipping) return;
+
+      state.isZipping = true;
+      updateSelectionSummary();
+      els.zipProgressWrap.classList.remove('hidden');
+
+      const total = selectedImages.length;
+      let completed = 0;
+      let successCount = 0;
+      let cursor = 0;
+
+      els.zipProgressLabel.textContent = `กำลังบันทึกรูปภาพ 0 / ${total} ไฟล์...`;
+      els.zipProgressPercent.textContent = `0 / ${total}`;
+      els.zipProgressBar.style.width = '0%';
+
+      async function worker() {
+        while (cursor < total) {
+          const idx = cursor++;
+          const item = selectedImages[idx];
+          try {
+            const blob = await fetchImageBlob(item.url);
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = `post_image_${String(idx + 1).padStart(2, '0')}.${item.ext}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+            successCount++;
+          } catch (err) {
+            console.warn('Direct download failed for:', item.url, err);
+          } finally {
+            completed++;
+            const pct = Math.round((completed / total) * 100);
+            els.zipProgressLabel.textContent = `กำลังบันทึกรูปภาพ ${completed} / ${total} ไฟล์...`;
+            els.zipProgressPercent.textContent = `${completed} / ${total}`;
+            els.zipProgressBar.style.width = `${pct}%`;
+          }
+          await new Promise(r => setTimeout(r, 250));
+        }
+      }
+
+      try {
+        await Promise.all(Array.from({ length: Math.min(3, total) }, () => worker()));
+        if (successCount > 0) {
+          showToast(`ดาวน์โหลดรูปภาพสำเร็จ ${successCount} / ${total} ไฟล์!`, 'success');
+        } else {
+          showToast('ไม่สามารถบันทึกไฟล์อัตโนมัติได้ กรุณาลองกดปุ่มรวมเป็นไฟล์ (.ZIP)', 'warning');
+        }
+      } finally {
+        state.isZipping = false;
+        updateSelectionSummary();
+        setTimeout(() => {
+          els.zipProgressWrap.classList.add('hidden');
+        }, 1800);
+      }
+    });
+
+    /**
+     * รวมรูปภาพที่เลือกทั้งหมดเป็นไฟล์ .ZIP ในคลิกเดียว
+     */
+    els.downloadZipBtn.addEventListener('click', async () => {
+      const selectedImages = state.images.filter(i => i.selected);
+      if (selectedImages.length === 0 || state.isZipping) return;
+
+      if (typeof JSZip === 'undefined') {
+        showToast('กำลังโหลดโมดูล ZIP กรุณาลองใหม่อีกครั้ง', 'error');
+        return;
+      }
+
+      state.isZipping = true;
+      updateSelectionSummary();
+      els.zipProgressWrap.classList.remove('hidden');
+
+      const zip = new JSZip();
+      const total = selectedImages.length;
+      let completed = 0;
+      let successCount = 0;
+      let cursor = 0;
+
+      els.zipProgressLabel.textContent = `กำลังรวบรวมรูปภาพ 0 / ${total}...`;
+      els.zipProgressPercent.textContent = '0%';
+      els.zipProgressBar.style.width = '0%';
+
+      async function zipWorker() {
+        while (cursor < total) {
+          const idx = cursor++;
+          const item = selectedImages[idx];
+          try {
+            const blob = await fetchImageBlob(item.url);
+            const filename = `post_image_${String(idx + 1).padStart(2, '0')}.${item.ext}`;
+            zip.file(filename, blob);
+            successCount++;
+          } catch (err) {
+            console.warn('ZIP fetch failed for:', item.url, err);
+          } finally {
+            completed++;
+            const pct = Math.round((completed / total) * 85);
+            els.zipProgressLabel.textContent = `กำลังดึงรูปภาพ ${completed} / ${total}...`;
+            els.zipProgressPercent.textContent = `${pct}%`;
+            els.zipProgressBar.style.width = `${pct}%`;
+          }
+        }
+      }
+
+      try {
+        await Promise.all(Array.from({ length: Math.min(4, total) }, () => zipWorker()));
+
+        if (successCount === 0) {
+          throw new Error('No images could be downloaded');
+        }
+
+        els.zipProgressLabel.textContent = `กำลังบีบอัดไฟล์ .ZIP (${successCount} รูป)...`;
+        els.zipProgressPercent.textContent = '95%';
+        els.zipProgressBar.style.width = '95%';
+
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const zipUrl = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = zipUrl;
+        a.download = `post_images_${successCount}_pics.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(zipUrl), 10000);
+
+        els.zipProgressPercent.textContent = '100%';
+        els.zipProgressBar.style.width = '100%';
+        showToast(`ดาวน์โหลดไฟล์ .ZIP (${successCount} รูป) สำเร็จ!`, 'success');
+      } catch (err) {
+        showToast('ไม่สามารถสร้างไฟล์ .ZIP ได้ในขณะนี้ กรุณาลองโหลดแยกทีละไฟล์', 'error');
+      } finally {
+        state.isZipping = false;
+        updateSelectionSummary();
+        setTimeout(() => {
+          els.zipProgressWrap.classList.add('hidden');
+        }, 1800);
+      }
+    });
+
+    // --- 10. Raw Source / HTML Paste Modal & 1-Click Complete ZIP Bookmarklet ---
+    function postpicTurboRunner() {
+      if (window.__postpicRunning) return;
+      window.__postpicRunning = true;
+
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;top:14px;right:14px;z-index:2147483647;background:rgba(15,23,42,0.96);backdrop-filter:blur(8px);color:#fff;padding:14px 18px;border-radius:14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,0.55);border:1px solid rgba(99,102,241,0.8);min-width:280px;max-width:340px;transition:all 0.2s;';
+      box.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;">' +
+          '<span id="pp-title" style="font-weight:700;color:#a5b4fc;font-size:12px;">📦 PostPic ZIP</span>' +
+          '<span id="pp-counter" style="font-weight:800;font-size:14px;background:#312e81;color:#e0e7ff;padding:2px 10px;border-radius:8px;letter-spacing:0.5px;">0 / 0</span>' +
+        '</div>' +
+        '<div id="pp-msg" style="font-size:12px;color:#e2e8f0;margin-bottom:8px;line-height:1.4;">กำลังเตรียมสแกนรูปทั้งหมดในโพสต์...</div>' +
+        '<div style="width:100%;height:6px;background:#1e293b;border-radius:99px;overflow:hidden;">' +
+          '<div id="pp-bar" style="width:0%;height:100%;background:linear-gradient(90deg,#6366f1,#10b981);transition:width 0.18s;"></div>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:flex-end;margin-top:8px;">' +
+          '<button id="pp-stop" style="display:none;padding:4px 10px;border-radius:7px;border:1px solid #4f46e5;background:#312e81;color:#fff;font-size:11px;font-weight:600;cursor:pointer;">หยุดสแกนและสร้างไฟล์ ZIP</button>' +
+        '</div>';
+      document.body.appendChild(box);
+
+      const titleEl = document.getElementById('pp-title');
+      const counterEl = document.getElementById('pp-counter');
+      const msgEl = document.getElementById('pp-msg');
+      const barEl = document.getElementById('pp-bar');
+      const stopBtn = document.getElementById('pp-stop');
+      let forceStop = false;
+      stopBtn.onclick = function () { forceStop = true; };
+
+      function buildZipBlob(files) {
+        const crcTable = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) {
+            c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+          }
+          crcTable[n] = c;
+        }
+        function calcCrc32(buf) {
+          let crc = 0xFFFFFFFF;
+          for (let i = 0; i < buf.length; i++) {
+            crc = crcTable[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
+          }
+          return (crc ^ 0xFFFFFFFF) >>> 0;
+        }
+
+        const now = new Date();
+        const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+        const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+        const encoder = new TextEncoder();
+
+        const parts = [];
+        const centralDir = [];
+        let offset = 0;
+
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const nameBytes = encoder.encode(f.name);
+          const dataBytes = f.bytes;
+          const crc = calcCrc32(dataBytes);
+
+          const localHdr = new Uint8Array(30 + nameBytes.length);
+          const lv = new DataView(localHdr.buffer);
+          lv.setUint32(0, 0x04034b50, true);
+          lv.setUint16(4, 20, true);
+          lv.setUint16(6, 0x0800, true);
+          lv.setUint16(8, 0, true);
+          lv.setUint16(10, dosTime, true);
+          lv.setUint16(12, dosDate, true);
+          lv.setUint32(14, crc, true);
+          lv.setUint32(18, dataBytes.length, true);
+          lv.setUint32(22, dataBytes.length, true);
+          lv.setUint16(26, nameBytes.length, true);
+          lv.setUint16(28, 0, true);
+          localHdr.set(nameBytes, 30);
+
+          parts.push(localHdr, dataBytes);
+
+          const cdHdr = new Uint8Array(46 + nameBytes.length);
+          const cv = new DataView(cdHdr.buffer);
+          cv.setUint32(0, 0x02014b50, true);
+          cv.setUint16(4, 20, true);
+          cv.setUint16(6, 20, true);
+          cv.setUint16(8, 0x0800, true);
+          cv.setUint16(10, 0, true);
+          cv.setUint16(12, dosTime, true);
+          cv.setUint16(14, dosDate, true);
+          cv.setUint32(16, crc, true);
+          cv.setUint32(20, dataBytes.length, true);
+          cv.setUint32(24, dataBytes.length, true);
+          cv.setUint16(28, nameBytes.length, true);
+          cv.setUint16(30, 0, true);
+          cv.setUint16(32, 0, true);
+          cv.setUint16(34, 0, true);
+          cv.setUint16(36, 0, true);
+          cv.setUint32(38, 0, true);
+          cv.setUint32(42, offset, true);
+          cdHdr.set(nameBytes, 46);
+
+          centralDir.push(cdHdr);
+          offset += localHdr.length + dataBytes.length;
+        }
+
+        const cdOffset = offset;
+        let cdSize = 0;
+        for (let i = 0; i < centralDir.length; i++) {
+          parts.push(centralDir[i]);
+          cdSize += centralDir[i].length;
+        }
+
+        const eocd = new Uint8Array(22);
+        const ev = new DataView(eocd.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(4, 0, true);
+        ev.setUint16(6, 0, true);
+        ev.setUint16(8, files.length, true);
+        ev.setUint16(10, files.length, true);
+        ev.setUint32(12, cdSize, true);
+        ev.setUint32(16, cdOffset, true);
+        ev.setUint16(20, 0, true);
+        parts.push(eocd);
+
+        return new Blob(parts, { type: 'application/zip' });
+      }
+
+      function getCurrentPhotoId() {
+        try {
+          const sp = new URLSearchParams(location.search);
+          const fbid = sp.get('fbid');
+          if (fbid) return fbid;
+          const m = location.pathname.match(/\/photos\/[^/]+\/(\d+)/) || location.pathname.match(/\/photo\/(\d+)/);
+          if (m) return m[1];
+        } catch (e) {}
+        return '';
+      }
+
+      function detectKnownTotal() {
+        try {
+          const setId = new URLSearchParams(location.search).get('set');
+          if (setId) {
+            const escapedSet = setId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const scripts = document.querySelectorAll('script[type="application/json"]');
+            for (const s of scripts) {
+              const txt = s.textContent || '';
+              if (txt.includes(setId)) {
+                const m =
+                  txt.match(new RegExp(escapedSet + '[\\s\\S]{0,600}?"(?:total_count|media_count)"\\s*:\\s*(\\d+)')) ||
+                  txt.match(new RegExp('"(?:total_count|media_count)"\\s*:\\s*(\\d+)[\\s\\S]{0,600}?' + escapedSet));
+                if (m && parseInt(m[1], 10) >= 1 && parseInt(m[1], 10) <= 500) {
+                  return parseInt(m[1], 10);
+                }
+              }
+            }
+          }
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+          let node;
+          while ((node = walker.nextNode())) {
+            const t = (node.nodeValue || '').trim();
+            const m = t.match(/^(\d+)\s*(?:\/|จาก|of)\s*(\d+)$/);
+            if (m) {
+              const cur = parseInt(m[1], 10);
+              const tot = parseInt(m[2], 10);
+              if (tot >= 2 && tot <= 500 && cur >= 1 && cur <= tot) return tot;
+            }
+          }
+        } catch (e) {}
+        return 0;
+      }
+
+      function getMainStageImage() {
+        const imgs = Array.from(document.querySelectorAll('img'));
+        let bestUrl = '';
+        let bestArea = 0;
+        let bestReady = false;
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 800;
+        for (const img of imgs) {
+          if (img.closest('svg') || img.closest('[role="banner"]') || img.closest('nav')) continue;
+          const rect = img.getBoundingClientRect();
+          if (rect.width < 160 || rect.height < 160) continue;
+          if (rect.bottom <= 0 || rect.top >= vh || rect.right <= 0 || rect.left >= vw) continue;
+          const area = rect.width * rect.height;
+          let src = img.currentSrc || img.src || '';
+          const ss = img.getAttribute('srcset');
+          if (ss) {
+            const parts = ss.split(',').map(s => s.trim().split(' ')[0]).filter(Boolean);
+            if (parts.length) src = parts[parts.length - 1];
+          }
+          if (!src || !src.startsWith('http') || /emoji|avatar|profile|rsrc\.php|static\.xx\.fbcdn\.net|static\.cdninstagram\.com\/rsrc/i.test(src)) continue;
+          if (area > bestArea) {
+            bestArea = area;
+            bestUrl = src;
+            bestReady = !!(img.complete && img.naturalWidth > 0);
+          }
+        }
+        return { url: bestUrl, ready: bestReady };
+      }
+
+      function getAllVisiblePostImages() {
+        const imgs = Array.from(document.querySelectorAll('img'));
+        const res = [];
+        for (const img of imgs) {
+          if (img.closest('svg') || img.closest('[role="banner"]') || img.closest('nav')) continue;
+          const rect = img.getBoundingClientRect();
+          if (rect.width < 150 || rect.height < 150) continue;
+          let src = img.currentSrc || img.src || '';
+          const ss = img.getAttribute('srcset');
+          if (ss) {
+            const parts = ss.split(',').map(s => s.trim().split(' ')[0]).filter(Boolean);
+            if (parts.length) src = parts[parts.length - 1];
+          }
+          if (!src || !src.startsWith('http') || /emoji|avatar|profile|rsrc\.php|static\.xx\.fbcdn\.net|static\.cdninstagram\.com\/rsrc/i.test(src)) continue;
+          res.push(src);
+        }
+        return res;
+      }
+
+      function findNextBtn() {
+        const exact = document.querySelector(
+          '[aria-label="รูปถัดไป"],[aria-label="ภาพถัดไป"],[aria-label="รูปภาพถัดไป"],[aria-label="Next photo"],[aria-label="Next Photo"]'
+        );
+        if (exact) {
+          const r = exact.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) return exact;
+        }
+        const candidates = Array.from(document.querySelectorAll('[role="button"][aria-label], button[aria-label]'));
+        for (const el of candidates) {
+          const label = (el.getAttribute('aria-label') || '').trim();
+          if (/^(รูปถัดไป|ภาพถัดไป|รูปภาพถัดไป|ถัดไป|next photo|next)$/i.test(label)) {
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) return el;
+          }
+        }
+        return null;
+      }
+
+      function triggerSingleNext(btn) {
+        if (btn) {
+          btn.click();
+          return;
+        }
+        const evtInit = { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, which: 39, bubbles: true, cancelable: true };
+        document.dispatchEvent(new KeyboardEvent('keydown', evtInit));
+      }
+
+      (async function () {
+        try {
+          if (!findNextBtn() && /\/posts\/|permalink\.php|story\.php/i.test(location.href)) {
+            const firstPhotoLink = document.querySelector('[role="main"] a[href*="/photo"]');
+            if (firstPhotoLink) {
+              firstPhotoLink.click();
+              await new Promise(r => setTimeout(r, 900));
+            }
+          }
+
+          const seenKeys = new Set();
+          const seenFbids = new Set();
+          const collected = [];
+          let knownTotal = detectKnownTotal();
+          counterEl.textContent = '0 / ' + (knownTotal || '?');
+
+          const nextBtnInit = findNextBtn();
+          const isPhotoViewer = /\/photo|fbid=|\/p\/|\/media\//i.test(location.href) || !!nextBtnInit;
+
+          if (isPhotoViewer) {
+            stopBtn.style.display = 'inline-block';
+            titleEl.textContent = '🔍 กำลังสแกนทีละภาพ (ครบทุกภาพ)';
+            const firstFbid = getCurrentPhotoId();
+            let firstUrl = '';
+            let prevUrl = '';
+            let prevFbid = '';
+            let stuckCount = 0;
+
+            for (let step = 0; step < 500; step++) {
+              if (forceStop) break;
+
+              let curUrl = '';
+              let curFbid = getCurrentPhotoId();
+
+              for (let wait = 0; wait < 45; wait++) {
+                curFbid = getCurrentPhotoId();
+                const stage = getMainStageImage();
+                const idChanged = !!(curFbid && prevFbid && curFbid !== prevFbid);
+                const urlChanged = !!(stage.url && stage.url !== prevUrl);
+
+                if (step === 0) {
+                  if (stage.url && stage.ready) {
+                    curUrl = stage.url;
+                    break;
+                  }
+                } else if ((idChanged || urlChanged) && stage.url && stage.ready) {
+                  curUrl = stage.url;
+                  break;
+                }
+                await new Promise(r => setTimeout(r, 80));
+              }
+
+              if (!curUrl) {
+                const fallbackStage = getMainStageImage();
+                curUrl = fallbackStage.url || prevUrl;
+              }
+              curFbid = getCurrentPhotoId();
+
+              if (step > 0) {
+                if (firstFbid && curFbid && curFbid === firstFbid) {
+                  break;
+                }
+                if (!firstFbid && firstUrl && curUrl === firstUrl) {
+                  break;
+                }
+                if (curUrl === prevUrl && (!curFbid || curFbid === prevFbid)) {
+                  stuckCount++;
+                  if (stuckCount >= 4) {
+                    break;
+                  }
+                  const retryBtn = findNextBtn();
+                  triggerSingleNext(retryBtn);
+                  await new Promise(r => setTimeout(r, 550));
+                  continue;
+                } else {
+                  stuckCount = 0;
+                }
+              }
+
+              if (curUrl) {
+                if (step === 0) firstUrl = curUrl;
+                prevUrl = curUrl;
+                prevFbid = curFbid;
+
+                const urlKey = curUrl.split('?')[0];
+                const isNewPhoto = curFbid ? !seenFbids.has(curFbid) : !seenKeys.has(urlKey);
+
+                if (isNewPhoto) {
+                  if (curFbid) seenFbids.add(curFbid);
+                  seenKeys.add(urlKey);
+                  collected.push(curUrl);
+
+                  if (!knownTotal) knownTotal = detectKnownTotal();
+                  if (knownTotal && collected.length > knownTotal) knownTotal = collected.length;
+                  const totalLabel = knownTotal || '?';
+                  counterEl.textContent = collected.length + ' / ' + totalLabel;
+                  msgEl.textContent = knownTotal
+                    ? 'เก็บภาพที่ ' + collected.length + ' จาก ' + knownTotal + ' เรียบร้อย'
+                    : 'เก็บภาพที่ ' + collected.length + ' แล้ว (กำลังตรวจภาพถัดไป...)';
+                  if (knownTotal) {
+                    barEl.style.width = Math.min(100, Math.round((collected.length / knownTotal) * 100)) + '%';
+                  }
+                }
+              }
+
+              const btn = findNextBtn();
+              if (!btn && step > 0) {
+                break;
+              }
+              triggerSingleNext(btn);
+              await new Promise(r => setTimeout(r, 380));
+            }
+            stopBtn.style.display = 'none';
+          } else {
+            const found = getAllVisiblePostImages();
+            for (const u of found) {
+              const key = u.split('?')[0];
+              if (!seenKeys.has(key)) {
+                seenKeys.add(key);
+                collected.push(u);
+              }
+            }
+          }
+
+          const total = collected.length;
+          if (!total) {
+            titleEl.textContent = '⚠️ ไม่พบรูปภาพ';
+            counterEl.textContent = '0 / 0';
+            msgEl.textContent = 'ไม่พบรูปขนาดใหญ่ในหน้านี้ ลองคลิกเปิดรูปในโพสต์ก่อนกดปุ่มครับ';
+            setTimeout(() => { box.remove(); window.__postpicRunning = false; }, 4000);
+            return;
+          }
+
+          titleEl.textContent = '📦 กำลังรวบรวมรูปเข้าไฟล์ .ZIP';
+          counterEl.textContent = '0 / ' + total;
+          msgEl.textContent = 'กำลังดึงไฟล์รูปภาพ ' + total + ' ภาพเพื่อรวมเป็นไฟล์ .ZIP...';
+          barEl.style.width = '0%';
+
+          const results = new Array(total);
+          let completed = 0;
+          let cursor = 0;
+          const padLen = total >= 100 ? 3 : 2;
+
+          async function fetchWorker() {
+            while (cursor < total) {
+              const idx = cursor++;
+              const url = collected[idx];
+              for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                  const res = await fetch(url);
+                  if (!res.ok) throw new Error('HTTP ' + res.status);
+                  const blob = await res.blob();
+                  const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
+                  const buf = await blob.arrayBuffer();
+                  results[idx] = {
+                    name: 'post_img_' + String(idx + 1).padStart(padLen, '0') + '.' + ext,
+                    bytes: new Uint8Array(buf)
+                  };
+                  break;
+                } catch (e) {
+                  await new Promise(r => setTimeout(r, 350));
+                }
+              }
+              completed++;
+              counterEl.textContent = completed + ' / ' + total;
+              msgEl.textContent = 'เตรียมรูปภาพแล้ว ' + completed + ' จาก ' + total + ' ภาพ...';
+              barEl.style.width = Math.round((completed / total) * 85) + '%';
+            }
+          }
+
+          await Promise.all(Array.from({ length: Math.min(3, total) }, () => fetchWorker()));
+
+          const validFiles = results.filter(Boolean);
+          if (!validFiles.length) {
+            throw new Error('No files fetched');
+          }
+
+          msgEl.textContent = 'กำลังสร้างไฟล์ .ZIP (' + validFiles.length + ' รูป)...';
+          barEl.style.width = '95%';
+
+          const zipBlob = buildZipBlob(validFiles);
+          const zipUrl = URL.createObjectURL(zipBlob);
+          const a = document.createElement('a');
+          a.href = zipUrl;
+          a.download = 'post_images_' + validFiles.length + '_pics.zip';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(zipUrl), 15000);
+
+          box.style.background = 'rgba(6,78,59,0.97)';
+          box.style.borderColor = '#10b981';
+          titleEl.style.color = '#6ee7b7';
+          titleEl.textContent = '✅ ดาวน์โหลดไฟล์ .ZIP สำเร็จ!';
+          counterEl.style.background = '#047857';
+          counterEl.textContent = validFiles.length + ' / ' + total;
+          msgEl.textContent = 'รวมรูปครบทั้ง ' + validFiles.length + ' ภาพเป็นไฟล์ .ZIP เรียบร้อยแล้ว';
+          barEl.style.width = '100%';
+          setTimeout(() => { box.remove(); window.__postpicRunning = false; }, 5000);
+        } catch (err) {
+          box.remove();
+          window.__postpicRunning = false;
+        }
+      })();
+    }
+
+    const BOOKMARKLET_CODE = 'javascript:(' + postpicTurboRunner.toString() + ')();';
+
+    if (els.bookmarkletLink) {
+      els.bookmarkletLink.setAttribute('href', BOOKMARKLET_CODE);
+      els.bookmarkletLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        showToast('ให้ลากปุ่มนี้ไปวางบนแถบบุ๊กมาร์ก (Bookmarks Bar) ด้านบนของเบราว์เซอร์ครับ', 'info');
+      });
+    }
+
+    if (els.copyBookmarkletBtn) {
+      els.copyBookmarkletBtn.addEventListener('click', () => {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = BOOKMARKLET_CODE;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        tempInput.remove();
+        showToast('คัดลอกโค้ดบุ๊กมาร์กแล้ว! นำไปสร้างบุ๊กมาร์กใหม่และวางในช่อง URL ได้เลย', 'success');
+      });
+    }
+
+    function openSourceModal() {
+      els.sourceModal.classList.remove('hidden');
+      els.rawSourceTextarea.focus();
+    }
+
+    function closeSourceModal() {
+      els.sourceModal.classList.add('hidden');
+    }
+
+    els.openSourceModalBtn.addEventListener('click', openSourceModal);
+    els.fallbackSourceBtn.addEventListener('click', openSourceModal);
+    els.closeSourceModalBtn.addEventListener('click', closeSourceModal);
+    els.cancelSourceBtn.addEventListener('click', closeSourceModal);
+    els.sourceModal.addEventListener('click', (e) => {
+      if (e.target === els.sourceModal) closeSourceModal();
+    });
+
+    // ดักจับการวาง (Ctrl+V) ในช่อง Textarea เพื่อดึง HTML ที่ซ่อนอยู่ในคลิปบอร์ด (จากการกด Ctrl+A -> Ctrl+C)
+    els.rawSourceTextarea.addEventListener('paste', async (e) => {
+      const htmlData = e.clipboardData ? e.clipboardData.getData('text/html') : '';
+      const plainData = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+      const payload = htmlData && htmlData.includes('<img') ? htmlData : plainData;
+
+      if (payload && (payload.includes('<img') || /https?:\/\/[^\s"'<>]+\.(jpg|jpeg|png|webp)/i.test(payload))) {
+        e.preventDefault();
+        els.rawSourceTextarea.value = '[ตรวจพบเนื้อหาโพสต์จากคลิปบอร์ด กำลังสกัดรูปภาพ...]';
+        closeSourceModal();
+        setLoadingState(true);
+        setStatus('loading', 'กำลังสกัดรูปภาพจากโพสต์ที่คัดลอกมา...', 'กำลังแยกเฉพาะไฟล์รูปภาพหลักและตัดรูปโปรไฟล์ออก');
+        try {
+          const extracted = extractCandidateUrlsFromHtml(payload, 'https://www.facebook.com');
+          await processAndRenderCandidates(extracted);
+        } catch (err) {
+          setStatus('error', 'ไม่สามารถสกัดรูปภาพได้', 'ลองใช้ปุ่มบุ๊กมาร์ก "ดูดรูปในโพสต์นี้" บนหน้าโพสต์โดยตรง');
+        } finally {
+          setLoadingState(false);
+          els.rawSourceTextarea.value = '';
+        }
+      }
+    });
+
+    // รองรับการกด Ctrl+V ที่ใดก็ได้บนหน้าเว็บเมื่อคัดลอกหน้าโพสต์มา
+    document.addEventListener('paste', async (e) => {
+      if (e.target === els.postUrlInput || e.target === els.rawSourceTextarea) return;
+      const htmlData = e.clipboardData ? e.clipboardData.getData('text/html') : '';
+      if (htmlData && htmlData.includes('<img')) {
+        e.preventDefault();
+        closeSourceModal();
+        setLoadingState(true);
+        setStatus('loading', 'กำลังสกัดรูปภาพจากโพสต์ที่วาง...', 'กำลังคัดกรองเฉพาะรูปภาพหลักในโพสต์');
+        try {
+          const extracted = extractCandidateUrlsFromHtml(htmlData, 'https://www.facebook.com');
+          await processAndRenderCandidates(extracted);
+        } finally {
+          setLoadingState(false);
+        }
+      }
+    });
+
+    els.parseRawSourceBtn.addEventListener('click', async () => {
+      const rawText = els.rawSourceTextarea.value.trim();
+      if (!rawText) {
+        showToast('กรุณาวางโค้ด HTML หรือข้อความที่มีลิงก์รูปภาพก่อน', 'warning');
+        return;
+      }
+
+      closeSourceModal();
+      setLoadingState(true);
+      setStatus('loading', 'กำลังสกัดลิงก์รูปภาพจากข้อความที่วาง...', 'กำลังคัดกรองเฉพาะไฟล์รูปภาพและตัดสิ่งที่ไม่เกี่ยวข้องออก');
+
+      try {
+        const extracted = extractCandidateUrlsFromHtml(rawText, 'https://example.com');
+        await processAndRenderCandidates(extracted);
+      } catch (err) {
+        setStatus('error', 'ไม่สามารถสกัดรูปภาพได้', 'กรุณาตรวจสอบว่าโค้ดที่วางมีลิงก์รูปภาพอยู่ภายใน');
+      } finally {
+        setLoadingState(false);
+      }
+    });
+
+    // --- 11. Form Submit & Keyboard Shortcuts ---
+    els.extractForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      handleExtractUrl(els.postUrlInput.value);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeLightbox();
+        closeSourceModal();
+      }
+    });
+  </script>
+</body>
+</html>
